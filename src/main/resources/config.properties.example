@@ -1,0 +1,15 @@
+# ===================================================================
+# EatFit Restaurant - Configuración de Base de Datos y Servicios
+# ===================================================================
+# Copia este archivo como "config.properties" en esta misma carpeta
+# y rellena con tus credenciales locales.
+
+# Conexión MySQL 8.x
+db.url=jdbc:mysql://localhost:3306/eatfit_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+db.user=root
+db.password=root
+
+# Integración con Google Gemini REST API
+gemini.api.key=TU_API_KEY_AQUI
+gemini.model=gemini-2.5-flash
+
