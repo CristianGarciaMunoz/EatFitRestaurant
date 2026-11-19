@@ -94,7 +94,7 @@ EatFitRestaurant/
 
 - [x] **Paso 1: Entorno, Seguridad y Base de Datos** (Maven, utilidades de conexión, script SQL y configuración).
 - [x] **Paso 2: Capa del Modelo (`com.eatfit.model`)** (POJOs del dominio, `LineaBol`, alérgenos y reglas de cálculo).
-- [ ] **Paso 3: Capa de Acceso a Datos (`com.eatfit.dao`)** (Interfaces e implementaciones JDBC puro con `PreparedStatement`).
+- [x] **Paso 3: Capa de Acceso a Datos (`com.eatfit.dao`)** (Interfaces e implementaciones JDBC puro con `PreparedStatement`).
 - [ ] **Paso 4: Capa de Servicios (`com.eatfit.service`)** (Lógica de negocio, validaciones RN-01/RN-03 y cliente Gemini AI).
 - [ ] **Paso 5: Capa de Controladores (`com.eatfit.controller`)** (Coordinación de eventos y orquestación de flujos).
 - [ ] **Paso 6: Capa de Vista (`com.eatfit.view`)** (Pantallas Swing táctiles 1280x720, P01 a P08).
