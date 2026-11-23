@@ -245,12 +245,14 @@ public class ComandaDAOImpl implements ComandaDAO {
              ResultSet rs = ps.executeQuery()) {
 
             while (rs.next()) {
-                lista.add(new Comanda(
+                Comanda c = new Comanda(
                         rs.getInt("id_comanda"),
                         rs.getInt("numero_mesa"),
                         rs.getString("estado"),
                         rs.getTimestamp("fecha_hora")
-                ));
+                );
+                c.setPrecioTotalPersistido(rs.getDouble("precio_total"));
+                lista.add(c);
             }
         } catch (SQLException e) {
             LOGGER.log(Level.SEVERE, "Error al listar todas las comandas", e);
@@ -284,12 +286,14 @@ public class ComandaDAOImpl implements ComandaDAO {
             ps.setInt(1, idComanda);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    return new Comanda(
+                    Comanda c = new Comanda(
                             rs.getInt("id_comanda"),
                             rs.getInt("numero_mesa"),
                             rs.getString("estado"),
                             rs.getTimestamp("fecha_hora")
                     );
+                    c.setPrecioTotalPersistido(rs.getDouble("precio_total"));
+                    return c;
                 }
             }
         } catch (SQLException e) {

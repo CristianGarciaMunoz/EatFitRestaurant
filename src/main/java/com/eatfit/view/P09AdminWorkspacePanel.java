@@ -1,0 +1,769 @@
+package com.eatfit.view;
+
+import com.eatfit.controller.AdminController;
+import com.eatfit.model.Comanda;
+import com.eatfit.model.Ingrediente;
+import com.eatfit.model.PlatoFijo;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
+import java.awt.*;
+import java.util.List;
+
+/**
+ * Workspace de Administración con sidebar persistente (P09, P10 / CU-07, CU-08, CU-09).
+ * Incluye gestión de Inventario y Stock con KPIs y filtros avanzados (P09), Tablero Kanban de Cocina (P10)
+ * y mantenimiento de Platos Fijos de la carta.
+ */
+public class P09AdminWorkspacePanel extends JPanel {
+
+    private final MainFrame mainFrame;
+    private final AdminController adminController;
+
+    private CardLayout tabCardLayout;
+    private JPanel tabContentPanel;
+
+    // Subpaneles
+    private JPanel panelInventario;
+    private JPanel panelComandasCocina;
+    private JPanel panelPlatosFijos;
+
+    // Componentes de Inventario
+    private JLabel lblKpiTotal;
+    private JLabel lblKpiActivos;
+    private JLabel lblKpiBajoStock;
+    private JLabel lblKpiAgotados;
+    private JTable tablaIngredientes;
+    private DefaultTableModel modeloIngredientes;
+    private JTextField txtBuscarIngrediente;
+    private JComboBox<String> cmbFiltroEstado;
+
+    // Componentes de Kanban Cocina
+    private JPanel colPendientes;
+    private JPanel colPreparacion;
+    private JPanel colServidos;
+    private JLabel lblCountPendientes;
+    private JLabel lblCountPreparacion;
+    private JLabel lblCountServidos;
+
+    // Componentes de Platos Fijos
+    private JTable tablaPlatos;
+    private DefaultTableModel modeloPlatos;
+
+    public P09AdminWorkspacePanel(MainFrame mainFrame, AdminController adminController) {
+        this.mainFrame = mainFrame;
+        this.adminController = adminController;
+        setLayout(new BorderLayout());
+        setOpaque(false);
+
+        initUI();
+        UITheme.addThemeChangeListener(this::refrescarTema);
+    }
+
+    private void initUI() {
+        removeAll();
+
+        // 1. Sidebar Verde Bosque Persistente
+        JPanel sidebar = new JPanel();
+        sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
+        sidebar.setBackground(UITheme.getBrandPrimary());
+        sidebar.setPreferredSize(new Dimension(240, 720));
+        sidebar.setBorder(BorderFactory.createEmptyBorder(28, 20, 24, 20));
+
+        // Logo
+        JPanel logoRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        logoRow.setOpaque(false);
+        logoRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JPanel logoIcon = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                UITheme.drawEatFitLogo((Graphics2D) g, 0, 0, 36);
+            }
+        };
+        logoIcon.setPreferredSize(new Dimension(36, 36));
+        logoIcon.setOpaque(false);
+        logoRow.add(logoIcon);
+
+        JLabel lblTit = new JLabel("  EatFit Admin");
+        lblTit.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        lblTit.setForeground(Color.WHITE);
+        logoRow.add(lblTit);
+        sidebar.add(logoRow);
+
+        sidebar.add(Box.createVerticalStrut(32));
+
+        // Botones de Navegación del Workspace con Iconos Vectoriales
+        sidebar.add(crearBotonSidebar("Inventario", UITheme.createBowlIcon(16, Color.WHITE), "TAB_INVENTARIO"));
+        sidebar.add(Box.createVerticalStrut(10));
+        sidebar.add(crearBotonSidebar("Cocina (Kanban)", UITheme.createChipAiIcon(16, Color.WHITE), "TAB_COCINA"));
+        sidebar.add(Box.createVerticalStrut(10));
+        sidebar.add(crearBotonSidebar("Platos Fijos", UITheme.createLeafIcon(16, Color.WHITE), "TAB_PLATOS"));
+
+        sidebar.add(Box.createVerticalGlue());
+
+        // Botón Cerrar Sesión
+        UITheme.RoundedButton btnCerrar = new UITheme.RoundedButton("Cerrar Sesión", UITheme.RoundedButton.ButtonStyle.SECONDARY, 14);
+        btnCerrar.setAlignmentX(Component.LEFT_ALIGNMENT);
+        btnCerrar.setPreferredSize(new Dimension(200, 40));
+        btnCerrar.setMaximumSize(new Dimension(200, 40));
+        btnCerrar.addActionListener(e -> {
+            adminController.cerrarSesion();
+            mainFrame.mostrarPantalla("P01");
+        });
+        sidebar.add(btnCerrar);
+
+        add(sidebar, BorderLayout.WEST);
+
+        // 2. Contenido Central (CardLayout con 3 pestañas)
+        tabCardLayout = new CardLayout();
+        tabContentPanel = new JPanel(tabCardLayout);
+        tabContentPanel.setOpaque(false);
+
+        crearTabInventario();
+        crearTabCocina();
+        crearTabPlatosFijos();
+
+        tabContentPanel.add(panelInventario, "TAB_INVENTARIO");
+        tabContentPanel.add(panelComandasCocina, "TAB_COCINA");
+        tabContentPanel.add(panelPlatosFijos, "TAB_PLATOS");
+
+        add(tabContentPanel, BorderLayout.CENTER);
+        tabCardLayout.show(tabContentPanel, "TAB_INVENTARIO");
+    }
+
+    private JButton crearBotonSidebar(String texto, Icon icon, String tabKey) {
+        UITheme.RoundedButton btn = new UITheme.RoundedButton(texto, icon, UITheme.RoundedButton.ButtonStyle.SECONDARY, 14);
+        btn.setAlignmentX(Component.LEFT_ALIGNMENT);
+        btn.setPreferredSize(new Dimension(200, 42));
+        btn.setMaximumSize(new Dimension(200, 42));
+        btn.setFont(UITheme.FONT_BODY_BOLD);
+        btn.addActionListener(e -> {
+            tabCardLayout.show(tabContentPanel, tabKey);
+            refrescarDatosActivos();
+        });
+        return btn;
+    }
+
+    // ==========================================
+    // PESTAÑA 1: INVENTARIO (P09)
+    // ==========================================
+    private void crearTabInventario() {
+        panelInventario = new JPanel(new BorderLayout(0, 16));
+        panelInventario.setOpaque(false);
+        panelInventario.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
+
+        // 1. Fila de 4 KPIs superiores
+        JPanel kpiGrid = new JPanel(new GridLayout(1, 4, 14, 0));
+        kpiGrid.setOpaque(false);
+        kpiGrid.setPreferredSize(new Dimension(960, 85));
+
+        lblKpiTotal = new JLabel("0");
+        lblKpiActivos = new JLabel("0");
+        lblKpiBajoStock = new JLabel("0");
+        lblKpiAgotados = new JLabel("0");
+
+        kpiGrid.add(crearKpiCard("TOTAL INGREDIENTES", lblKpiTotal, UITheme.getTextPrimary()));
+        kpiGrid.add(crearKpiCard("ACTIVOS EN CARTA", lblKpiActivos, UITheme.getAlertOkFg()));
+        kpiGrid.add(crearKpiCard("STOCK BAJO (<1000g)", lblKpiBajoStock, UITheme.getAlertWarnFg()));
+        kpiGrid.add(crearKpiCard("AGOTADOS (0g, RN-03)", lblKpiAgotados, UITheme.getAlertErrFg()));
+
+        panelInventario.add(kpiGrid, BorderLayout.NORTH);
+
+        // 2. Centro: Barra de búsqueda, filtro de estado y botones CRUD
+        JPanel centerInv = new JPanel(new BorderLayout(0, 12));
+        centerInv.setOpaque(false);
+
+        JPanel toolbar = new JPanel(new BorderLayout());
+        toolbar.setOpaque(false);
+
+        JPanel searchBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        searchBox.setOpaque(false);
+
+        JLabel lblBuscar = new JLabel("Buscar:");
+        lblBuscar.setFont(UITheme.FONT_SMALL_BOLD);
+        lblBuscar.setForeground(UITheme.getTextSecondary());
+        searchBox.add(lblBuscar);
+
+        txtBuscarIngrediente = new JTextField(12);
+        txtBuscarIngrediente.setFont(UITheme.FONT_BODY);
+        txtBuscarIngrediente.setPreferredSize(new Dimension(150, 34));
+        txtBuscarIngrediente.addActionListener(e -> cargarTablaIngredientes());
+        searchBox.add(txtBuscarIngrediente);
+
+        JLabel lblFiltro = new JLabel("Estado:");
+        lblFiltro.setFont(UITheme.FONT_SMALL_BOLD);
+        lblFiltro.setForeground(UITheme.getTextSecondary());
+        searchBox.add(lblFiltro);
+
+        cmbFiltroEstado = new JComboBox<>(new String[]{
+                "Todos los estados",
+                "Activos",
+                "Stock bajo (< 1000g)",
+                "Agotados (0g)"
+        });
+        cmbFiltroEstado.setFont(UITheme.FONT_SMALL);
+        cmbFiltroEstado.setPreferredSize(new Dimension(175, 34));
+        cmbFiltroEstado.addActionListener(e -> cargarTablaIngredientes());
+        searchBox.add(cmbFiltroEstado);
+
+        UITheme.RoundedButton btnFiltrar = new UITheme.RoundedButton("Filtrar", UITheme.RoundedButton.ButtonStyle.SECONDARY, 12);
+        btnFiltrar.setPreferredSize(new Dimension(75, 34));
+        btnFiltrar.addActionListener(e -> cargarTablaIngredientes());
+        searchBox.add(btnFiltrar);
+
+        toolbar.add(searchBox, BorderLayout.WEST);
+
+        // Botones de acción CRUD con Iconos Vectoriales
+        JPanel actionsBox = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        actionsBox.setOpaque(false);
+
+        UITheme.RoundedButton btnNuevo = new UITheme.RoundedButton("+ Nuevo", UITheme.RoundedButton.ButtonStyle.PRIMARY, 14);
+        btnNuevo.setPreferredSize(new Dimension(95, 36));
+        btnNuevo.addActionListener(e -> abrirModalIngrediente(null));
+        actionsBox.add(btnNuevo);
+
+        UITheme.RoundedButton btnStock = new UITheme.RoundedButton("Stock", UITheme.createPencilIcon(14, UITheme.getTextPrimary()), UITheme.RoundedButton.ButtonStyle.SECONDARY, 14);
+        btnStock.setPreferredSize(new Dimension(95, 36));
+        btnStock.addActionListener(e -> modificarStockSeleccionado());
+        actionsBox.add(btnStock);
+
+        UITheme.RoundedButton btnEliminar = new UITheme.RoundedButton("Borrar", UITheme.createTrashIcon(14, Color.WHITE), UITheme.RoundedButton.ButtonStyle.DANGER, 14);
+        btnEliminar.setPreferredSize(new Dimension(95, 36));
+        btnEliminar.addActionListener(e -> eliminarIngredienteSeleccionado());
+        actionsBox.add(btnEliminar);
+
+        toolbar.add(actionsBox, BorderLayout.EAST);
+        centerInv.add(toolbar, BorderLayout.NORTH);
+
+        // Tabla de Ingredientes
+        String[] columnas = {"ID", "Nombre", "Categoría", "Stock (g)", "Precio/100g", "Kcal/100g", "P/C/G (g)", "Activo", "Alérgenos"};
+        modeloIngredientes = new DefaultTableModel(columnas, 0) {
+            @Override
+            public boolean isCellEditable(int r, int c) { return false; }
+        };
+        tablaIngredientes = new JTable(modeloIngredientes);
+        configurarEstiloTabla(tablaIngredientes);
+
+        JScrollPane scrollTabla = new JScrollPane(tablaIngredientes);
+        scrollTabla.setOpaque(true);
+        scrollTabla.setBackground(UITheme.getBgSurface());
+        scrollTabla.getViewport().setOpaque(true);
+        scrollTabla.getViewport().setBackground(UITheme.getBgSurface());
+        scrollTabla.setBorder(BorderFactory.createLineBorder(UITheme.getBorderSubtle(), 1, true));
+        centerInv.add(scrollTabla, BorderLayout.CENTER);
+
+        panelInventario.add(centerInv, BorderLayout.CENTER);
+    }
+
+    private JPanel crearKpiCard(String titulo, JLabel lblValor, Color fgValor) {
+        UITheme.RoundedPanel card = new UITheme.RoundedPanel(16, UITheme.getBgSurface());
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+
+        JLabel t = new JLabel(titulo);
+        t.setFont(UITheme.FONT_MICRO);
+        t.setForeground(UITheme.getTextSecondary());
+        card.add(t);
+
+        card.add(Box.createVerticalStrut(4));
+
+        lblValor.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        lblValor.setForeground(fgValor);
+        card.add(lblValor);
+
+        return card;
+    }
+
+    private void cargarTablaIngredientes() {
+        if (modeloIngredientes == null) return;
+        modeloIngredientes.setRowCount(0);
+
+        List<Ingrediente> ingredientes = adminController.listarTodosIngredientes();
+        String filtroTexto = (txtBuscarIngrediente != null) ? txtBuscarIngrediente.getText().trim().toLowerCase() : "";
+        String filtroEstado = (cmbFiltroEstado != null && cmbFiltroEstado.getSelectedItem() != null)
+                ? (String) cmbFiltroEstado.getSelectedItem() : "Todos los estados";
+
+        int total = 0;
+        int activos = 0;
+        int bajoStock = 0;
+        int agotados = 0;
+
+        for (Ingrediente ing : ingredientes) {
+            total++;
+            if (ing.isActivo()) activos++;
+            if (ing.getStockDisponibleG() <= 0) agotados++;
+            else if (ing.getStockDisponibleG() < 1000) bajoStock++;
+
+            // Filtro por texto
+            if (!filtroTexto.isEmpty() && !ing.getNombre().toLowerCase().contains(filtroTexto) && !ing.getCategoria().toLowerCase().contains(filtroTexto)) {
+                continue;
+            }
+
+            // Filtro por estado
+            if ("Activos".equals(filtroEstado) && !ing.isActivo()) {
+                continue;
+            }
+            if ("Stock bajo (< 1000g)".equals(filtroEstado) && (ing.getStockDisponibleG() <= 0 || ing.getStockDisponibleG() >= 1000)) {
+                continue;
+            }
+            if ("Agotados (0g)".equals(filtroEstado) && ing.getStockDisponibleG() > 0) {
+                continue;
+            }
+
+            StringBuilder sbAl = new StringBuilder();
+            if (ing.getAlergenos() != null) {
+                for (int i = 0; i < ing.getAlergenos().size(); i++) {
+                    sbAl.append(ing.getAlergenos().get(i).getNombre());
+                    if (i < ing.getAlergenos().size() - 1) sbAl.append(", ");
+                }
+            }
+
+            modeloIngredientes.addRow(new Object[]{
+                    ing.getIdIngrediente(),
+                    ing.getNombre(),
+                    ing.getCategoria(),
+                    ing.getStockDisponibleG() + " g",
+                    String.format("%.2f €", ing.getPrecio100g()),
+                    String.format("%.0f", ing.getCalorias100g()),
+                    String.format("%.0f / %.0f / %.0f", ing.getProteinas100g(), ing.getCarbohidratos100g(), ing.getGrasas100g()),
+                    ing.isActivo() ? "Sí" : "No",
+                    sbAl.length() > 0 ? sbAl.toString() : "Ninguno"
+            });
+        }
+
+        if (lblKpiTotal != null) lblKpiTotal.setText(String.valueOf(total));
+        if (lblKpiActivos != null) lblKpiActivos.setText(String.valueOf(activos));
+        if (lblKpiBajoStock != null) lblKpiBajoStock.setText(String.valueOf(bajoStock));
+        if (lblKpiAgotados != null) lblKpiAgotados.setText(String.valueOf(agotados));
+    }
+
+    private void modificarStockSeleccionado() {
+        int fila = tablaIngredientes.getSelectedRow();
+        if (fila < 0) {
+            JOptionPane.showMessageDialog(this, "Selecciona un ingrediente de la tabla.", "Aviso", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int id = (int) modeloIngredientes.getValueAt(fila, 0);
+        String nombre = (String) modeloIngredientes.getValueAt(fila, 1);
+
+        String input = JOptionPane.showInputDialog(this,
+                "Nuevo stock en gramos para '" + nombre + "':",
+                "Modificar Stock (g)",
+                JOptionPane.QUESTION_MESSAGE);
+
+        if (input != null && !input.trim().isEmpty()) {
+            try {
+                int gramos = Integer.parseInt(input.trim());
+                if (gramos >= 0) {
+                    adminController.actualizarStock(id, gramos);
+                    cargarTablaIngredientes();
+                } else {
+                    JOptionPane.showMessageDialog(this, "El stock debe ser mayor o igual a 0.", "Error", JOptionPane.ERROR_MESSAGE);
+                }
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this, "Introduce un número entero válido.", "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        }
+    }
+
+    private void eliminarIngredienteSeleccionado() {
+        int fila = tablaIngredientes.getSelectedRow();
+        if (fila < 0) {
+            JOptionPane.showMessageDialog(this, "Selecciona un ingrediente de la tabla.", "Aviso", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int id = (int) modeloIngredientes.getValueAt(fila, 0);
+        String nombre = (String) modeloIngredientes.getValueAt(fila, 1);
+
+        int confirm = JOptionPane.showConfirmDialog(this,
+                "¿Deseas eliminar o desactivar el ingrediente '" + nombre + "'?\n(Si tiene pedidos históricos, se desactivará lógicamente según FA-01 de CU-07).",
+                "Confirmar Borrado",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+
+        if (confirm == JOptionPane.YES_OPTION) {
+            adminController.eliminarODesactivarIngrediente(id);
+            cargarTablaIngredientes();
+        }
+    }
+
+    private void abrirModalIngrediente(Ingrediente ingEditar) {
+        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this),
+                (ingEditar == null ? "Nuevo Ingrediente" : "Editar Ingrediente"), true);
+        dialog.setLayout(new BorderLayout());
+        dialog.setSize(480, 520);
+        dialog.setLocationRelativeTo(this);
+
+        JPanel form = new JPanel(new GridLayout(0, 2, 10, 10));
+        form.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        JTextField txtNombre = new JTextField();
+        JComboBox<String> cmbCat = new JComboBox<>(new String[]{"Base", "Proteína", "Vegetal", "Topping", "Salsa"});
+        JTextField txtCal = new JTextField("100");
+        JTextField txtProt = new JTextField("10");
+        JTextField txtCarb = new JTextField("10");
+        JTextField txtGras = new JTextField("2");
+        JTextField txtPrecio = new JTextField("1.00");
+        JTextField txtStock = new JTextField("5000");
+        JCheckBox chkActivo = new JCheckBox("Activo en carta", true);
+
+        form.add(new JLabel("Nombre:")); form.add(txtNombre);
+        form.add(new JLabel("Categoría:")); form.add(cmbCat);
+        form.add(new JLabel("Calorías/100g:")); form.add(txtCal);
+        form.add(new JLabel("Proteínas/100g (g):")); form.add(txtProt);
+        form.add(new JLabel("Carbohidratos/100g (g):")); form.add(txtCarb);
+        form.add(new JLabel("Grasas/100g (g):")); form.add(txtGras);
+        form.add(new JLabel("Precio/100g (€):")); form.add(txtPrecio);
+        form.add(new JLabel("Stock disponible (g):")); form.add(txtStock);
+        form.add(new JLabel("Estado:")); form.add(chkActivo);
+
+        dialog.add(form, BorderLayout.CENTER);
+
+        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+        JButton btnCancelar = new JButton("Cancelar");
+        btnCancelar.addActionListener(e -> dialog.dispose());
+        JButton btnGuardar = new JButton("Guardar");
+        btnGuardar.addActionListener(e -> {
+            try {
+                Ingrediente nuevo = new Ingrediente(
+                        txtNombre.getText().trim(),
+                        (String) cmbCat.getSelectedItem(),
+                        Double.parseDouble(txtCal.getText().trim()),
+                        Double.parseDouble(txtProt.getText().trim()),
+                        Double.parseDouble(txtCarb.getText().trim()),
+                        Double.parseDouble(txtGras.getText().trim()),
+                        Double.parseDouble(txtPrecio.getText().trim()),
+                        Integer.parseInt(txtStock.getText().trim()),
+                        chkActivo.isSelected()
+                );
+                adminController.guardarIngrediente(nuevo);
+                dialog.dispose();
+                cargarTablaIngredientes();
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(dialog, "Error en los datos introducidos: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+        btnPanel.add(btnCancelar);
+        btnPanel.add(btnGuardar);
+        dialog.add(btnPanel, BorderLayout.SOUTH);
+
+        dialog.setVisible(true);
+    }
+
+    // ==========================================
+    // PESTAÑA 2: COMANDAS COCINA (KANBAN P10)
+    // ==========================================
+    private void crearTabCocina() {
+        panelComandasCocina = new JPanel(new BorderLayout(0, 16));
+        panelComandasCocina.setOpaque(false);
+        panelComandasCocina.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
+
+        // Header
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+
+        JLabel lblTit = new JLabel("Tablero Kanban de Cocina (P10)");
+        lblTit.setFont(UITheme.FONT_TITLE_LG);
+        lblTit.setForeground(UITheme.getTextPrimary());
+        header.add(lblTit, BorderLayout.WEST);
+
+        UITheme.RoundedButton btnRefresh = new UITheme.RoundedButton("Actualizar", UITheme.createRefreshIcon(14, UITheme.getTextPrimary()), UITheme.RoundedButton.ButtonStyle.SECONDARY, 14);
+        btnRefresh.setPreferredSize(new Dimension(130, 36));
+        btnRefresh.addActionListener(e -> cargarTableroKanban());
+        header.add(btnRefresh, BorderLayout.EAST);
+
+        panelComandasCocina.add(header, BorderLayout.NORTH);
+
+        // Tablero de 3 Columnas
+        JPanel kanbanGrid = new JPanel(new GridLayout(1, 3, 16, 0));
+        kanbanGrid.setOpaque(false);
+
+        colPendientes = new JPanel();
+        colPendientes.setLayout(new BoxLayout(colPendientes, BoxLayout.Y_AXIS));
+        colPendientes.setOpaque(false);
+
+        colPreparacion = new JPanel();
+        colPreparacion.setLayout(new BoxLayout(colPreparacion, BoxLayout.Y_AXIS));
+        colPreparacion.setOpaque(false);
+
+        colServidos = new JPanel();
+        colServidos.setLayout(new BoxLayout(colServidos, BoxLayout.Y_AXIS));
+        colServidos.setOpaque(false);
+
+        lblCountPendientes = new JLabel("0");
+        lblCountPreparacion = new JLabel("0");
+        lblCountServidos = new JLabel("0");
+
+        kanbanGrid.add(crearColumnaKanban("PENDIENTES", colPendientes, lblCountPendientes, UITheme.getAlertWarnFg()));
+        kanbanGrid.add(crearColumnaKanban("EN PREPARACIÓN", colPreparacion, lblCountPreparacion, UITheme.getBrandPrimary()));
+        kanbanGrid.add(crearColumnaKanban("SERVIDOS", colServidos, lblCountServidos, UITheme.getAlertOkFg()));
+
+        panelComandasCocina.add(kanbanGrid, BorderLayout.CENTER);
+    }
+
+    private JPanel crearColumnaKanban(String titulo, JPanel contentPanel, JLabel lblBadge, Color fg) {
+        UITheme.RoundedPanel col = new UITheme.RoundedPanel(18, UITheme.getBgSurfaceAlt());
+        col.setLayout(new BorderLayout(0, 10));
+        col.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
+
+        JPanel h = new JPanel(new BorderLayout());
+        h.setOpaque(false);
+        JLabel t = new JLabel(titulo);
+        t.setFont(UITheme.FONT_SMALL_BOLD);
+        t.setForeground(fg);
+        h.add(t, BorderLayout.WEST);
+
+        lblBadge.setFont(UITheme.FONT_SMALL_BOLD);
+        lblBadge.setForeground(fg);
+        h.add(lblBadge, BorderLayout.EAST);
+        col.add(h, BorderLayout.NORTH);
+
+        JScrollPane scroll = new JScrollPane(contentPanel);
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        scroll.setBorder(null);
+        scroll.getVerticalScrollBar().setUnitIncrement(14);
+        col.add(scroll, BorderLayout.CENTER);
+
+        return col;
+    }
+
+    private void cargarTableroKanban() {
+        if (colPendientes == null || colPreparacion == null || colServidos == null) return;
+        colPendientes.removeAll();
+        colPreparacion.removeAll();
+        colServidos.removeAll();
+
+        List<Comanda> comandas = adminController.listarComandas();
+        int cPend = 0, cPrep = 0, cServ = 0;
+
+        for (Comanda c : comandas) {
+            String est = c.getEstado();
+            JPanel card = crearTarjetaComandaKanban(c);
+
+            if ("PENDIENTE".equalsIgnoreCase(est)) {
+                colPendientes.add(card);
+                colPendientes.add(Box.createVerticalStrut(10));
+                cPend++;
+            } else if ("EN_PREPARACION".equalsIgnoreCase(est)) {
+                colPreparacion.add(card);
+                colPreparacion.add(Box.createVerticalStrut(10));
+                cPrep++;
+            } else if ("SERVIDO".equalsIgnoreCase(est)) {
+                colServidos.add(card);
+                colServidos.add(Box.createVerticalStrut(10));
+                cServ++;
+            }
+        }
+
+        lblCountPendientes.setText(String.valueOf(cPend));
+        lblCountPreparacion.setText(String.valueOf(cPrep));
+        lblCountServidos.setText(String.valueOf(cServ));
+
+        colPendientes.revalidate(); colPendientes.repaint();
+        colPreparacion.revalidate(); colPreparacion.repaint();
+        colServidos.revalidate(); colServidos.repaint();
+    }
+
+    private JPanel crearTarjetaComandaKanban(Comanda c) {
+        UITheme.RoundedPanel card = new UITheme.RoundedPanel(14, UITheme.getBgSurface());
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
+        card.setMaximumSize(new Dimension(320, 150));
+
+        JPanel row1 = new JPanel(new BorderLayout());
+        row1.setOpaque(false);
+        JLabel lblId = new JLabel("Comanda #" + c.getIdComanda());
+        lblId.setFont(UITheme.FONT_BODY_BOLD);
+        lblId.setForeground(UITheme.getTextPrimary());
+        JLabel lblMesa = new JLabel("Mesa " + String.format("%02d", c.getNumeroMesa()));
+        lblMesa.setFont(UITheme.FONT_SMALL_BOLD);
+        lblMesa.setForeground(UITheme.getBrandPrimary());
+        row1.add(lblId, BorderLayout.WEST);
+        row1.add(lblMesa, BorderLayout.EAST);
+        card.add(row1);
+
+        card.add(Box.createVerticalStrut(6));
+
+        JLabel lblTotal = new JLabel("Importe: " + String.format("%.2f €", c.calcularPrecioTotalComanda()));
+        lblTotal.setFont(UITheme.FONT_SMALL);
+        lblTotal.setForeground(UITheme.getTextSecondary());
+        card.add(lblTotal);
+
+        card.add(Box.createVerticalStrut(10));
+
+        // Botones de transición de estado
+        JPanel btnBox = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        btnBox.setOpaque(false);
+
+        if ("PENDIENTE".equalsIgnoreCase(c.getEstado())) {
+            UITheme.RoundedButton btnPrep = new UITheme.RoundedButton("Cocinar  →", UITheme.RoundedButton.ButtonStyle.PRIMARY, 10);
+            btnPrep.setPreferredSize(new Dimension(90, 28));
+            btnPrep.setFont(UITheme.FONT_MICRO);
+            btnPrep.addActionListener(e -> {
+                adminController.actualizarEstadoComanda(c.getIdComanda(), "EN_PREPARACION");
+                cargarTableroKanban();
+            });
+            btnBox.add(btnPrep);
+        } else if ("EN_PREPARACION".equalsIgnoreCase(c.getEstado())) {
+            UITheme.RoundedButton btnServ = new UITheme.RoundedButton("Servir", UITheme.createCheckIcon(12, Color.WHITE), UITheme.RoundedButton.ButtonStyle.ACCENT_LIME, 10);
+            btnServ.setPreferredSize(new Dimension(84, 28));
+            btnServ.setFont(UITheme.FONT_MICRO);
+            btnServ.addActionListener(e -> {
+                adminController.actualizarEstadoComanda(c.getIdComanda(), "SERVIDO");
+                cargarTableroKanban();
+            });
+            btnBox.add(btnServ);
+        }
+
+        card.add(btnBox);
+        return card;
+    }
+
+    // ==========================================
+    // PESTAÑA 3: PLATOS FIJOS (CU-08)
+    // ==========================================
+    private void crearTabPlatosFijos() {
+        panelPlatosFijos = new JPanel(new BorderLayout(0, 16));
+        panelPlatosFijos.setOpaque(false);
+        panelPlatosFijos.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+
+        JLabel lblTit = new JLabel("Mantenimiento de Platos Fijos de la Carta (CU-08)");
+        lblTit.setFont(UITheme.FONT_TITLE_LG);
+        lblTit.setForeground(UITheme.getTextPrimary());
+        header.add(lblTit, BorderLayout.WEST);
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        actions.setOpaque(false);
+
+        UITheme.RoundedButton btnToggleDisp = new UITheme.RoundedButton("Cambiar Disponibilidad", UITheme.createRefreshIcon(14, UITheme.getTextPrimary()), UITheme.RoundedButton.ButtonStyle.SECONDARY, 14);
+        btnToggleDisp.setPreferredSize(new Dimension(200, 36));
+        btnToggleDisp.addActionListener(e -> toggleDisponibilidadPlatoSeleccionado());
+        actions.add(btnToggleDisp);
+
+        header.add(actions, BorderLayout.EAST);
+        panelPlatosFijos.add(header, BorderLayout.NORTH);
+
+        String[] cols = {"ID", "Nombre", "Descripción", "Precio (€)", "Calorías", "Disponible (RN-03)"};
+        modeloPlatos = new DefaultTableModel(cols, 0) {
+            @Override
+            public boolean isCellEditable(int r, int c) { return false; }
+        };
+        tablaPlatos = new JTable(modeloPlatos);
+        configurarEstiloTabla(tablaPlatos);
+
+        JScrollPane scroll = new JScrollPane(tablaPlatos);
+        scroll.setOpaque(true);
+        scroll.setBackground(UITheme.getBgSurface());
+        scroll.getViewport().setOpaque(true);
+        scroll.getViewport().setBackground(UITheme.getBgSurface());
+        scroll.setBorder(BorderFactory.createLineBorder(UITheme.getBorderSubtle(), 1, true));
+        panelPlatosFijos.add(scroll, BorderLayout.CENTER);
+    }
+
+    private void cargarTablaPlatosFijos() {
+        if (modeloPlatos == null) return;
+        modeloPlatos.setRowCount(0);
+
+        List<PlatoFijo> platos = adminController.listarTodosPlatosFijos();
+        for (PlatoFijo p : platos) {
+            modeloPlatos.addRow(new Object[]{
+                    p.getIdPlatoFijo(),
+                    p.getNombre(),
+                    p.getDescripcion(),
+                    String.format("%.2f €", p.getPrecioBase()),
+                    String.format("%.0f kcal", p.getCaloriasTotales()),
+                    p.isDisponible() ? "Disponible" : "No disponible (Agotado)"
+            });
+        }
+    }
+
+    private void toggleDisponibilidadPlatoSeleccionado() {
+        int fila = tablaPlatos.getSelectedRow();
+        if (fila < 0) {
+            JOptionPane.showMessageDialog(this, "Selecciona un plato fijo de la tabla.", "Aviso", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int id = (int) modeloPlatos.getValueAt(fila, 0);
+        String estadoActual = (String) modeloPlatos.getValueAt(fila, 5);
+        boolean nuevoEstado = !estadoActual.contains("Disponible") || estadoActual.contains("No disponible");
+
+        adminController.cambiarDisponibilidadPlato(id, nuevoEstado);
+        cargarTablaPlatosFijos();
+    }
+
+    private void configurarEstiloTabla(JTable tabla) {
+        tabla.setFont(UITheme.FONT_BODY);
+        tabla.setRowHeight(36);
+        tabla.setShowGrid(true);
+        tabla.setGridColor(UITheme.getBorderSubtle());
+        tabla.setBackground(UITheme.getBgSurface());
+        tabla.setForeground(UITheme.getTextPrimary());
+        tabla.setSelectionBackground(UITheme.getBrandPrimary());
+        tabla.setSelectionForeground(Color.WHITE);
+
+        JTableHeader header = tabla.getTableHeader();
+        header.setFont(UITheme.FONT_SMALL_BOLD);
+        header.setPreferredSize(new Dimension(100, 36));
+        header.setBackground(UITheme.getBgSurfaceAlt());
+        header.setForeground(UITheme.getTextPrimary());
+        header.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, UITheme.getBorderSubtle()));
+
+        DefaultTableCellRenderer cellRenderer = new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+                Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+                setHorizontalAlignment(SwingConstants.CENTER);
+                if (isSelected) {
+                    c.setBackground(UITheme.getBrandPrimary());
+                    c.setForeground(Color.WHITE);
+                } else {
+                    c.setBackground(row % 2 == 0 ? UITheme.getBgSurface() : UITheme.getBgSurfaceAlt());
+                    c.setForeground(UITheme.getTextPrimary());
+                }
+                return c;
+            }
+        };
+        tabla.setDefaultRenderer(Object.class, cellRenderer);
+    }
+
+    public void refrescarDatosActivos() {
+        // Guarda de seguridad esencial: si el admin no ha iniciado sesión, no invocar métodos protegidos
+        if (!adminController.isSesionAdminActiva()) {
+            return;
+        }
+
+        try {
+            cargarTablaIngredientes();
+            cargarTableroKanban();
+            cargarTablaPlatosFijos();
+        } catch (SecurityException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Acceso Denegado (RN-07)", JOptionPane.ERROR_MESSAGE);
+            mainFrame.mostrarPantalla("P08");
+        }
+    }
+
+    public void refrescarTema() {
+        initUI();
+        refrescarDatosActivos();
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setColor(UITheme.getBgCanvas());
+        g2.fillRect(0, 0, getWidth(), getHeight());
+        g2.dispose();
+    }
+}

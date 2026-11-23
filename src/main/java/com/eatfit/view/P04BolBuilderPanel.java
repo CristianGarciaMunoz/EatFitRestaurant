@@ -1,0 +1,570 @@
+package com.eatfit.view;
+
+import com.eatfit.controller.BolBuilderController;
+import com.eatfit.controller.KioscoController;
+import com.eatfit.model.Alergeno;
+import com.eatfit.model.Ingrediente;
+import com.eatfit.model.LineaBol;
+
+import javax.swing.*;
+import java.awt.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Pantalla interactiva del diseñador de boles personalizados en split-screen (P04 / CU-02, CU-03).
+ * Implementa pestañas de categorías, pesaje con JSpinner (RN-02), recálculo dinámico en tiempo real (RN-04),
+ * límite de 8 ingredientes (RN-01), bandeja inferior de eliminación (FA-01), alertas preventivas (CL-04, CL-07)
+ * y propagación de alérgenos (RN-05).
+ */
+public class P04BolBuilderPanel extends JPanel {
+
+    private final MainFrame mainFrame;
+    private final KioscoController kioscoController;
+    private final BolBuilderController bolBuilderController;
+
+    private String categoriaActiva = "Base";
+    private JPanel gridIngredientes;
+    private JPanel bandejaEnTuBol;
+
+    // Métricas en vivo (Panel derecho)
+    private JLabel lblContadorIngredientes;
+    private JLabel lblCaloriasGrandes;
+    private JProgressBar barProteinas;
+    private JProgressBar barCarbos;
+    private JProgressBar barGrasas;
+    private JLabel lblValProteinas;
+    private JLabel lblValCarbos;
+    private JLabel lblValGrasas;
+    private JPanel panelAlergenosVivo;
+    private UITheme.RoundedPanel bannerAlerta;
+    private JLabel lblMensajeAlerta;
+    private UITheme.RoundedButton btnAnadirBol;
+
+    // Caché de pesajes seleccionados en UI para cada ingrediente (JSpinner)
+    private final Map<Integer, Integer> pesajesTemporales = new HashMap<>();
+
+    public P04BolBuilderPanel(MainFrame mainFrame, KioscoController kioscoController, BolBuilderController bolBuilderController) {
+        this.mainFrame = mainFrame;
+        this.kioscoController = kioscoController;
+        this.bolBuilderController = bolBuilderController;
+        setLayout(new BorderLayout());
+        setOpaque(false);
+
+        initUI();
+        UITheme.addThemeChangeListener(this::refrescarTema);
+    }
+
+    private void initUI() {
+        removeAll();
+        setBorder(BorderFactory.createEmptyBorder(16, 28, 16, 28));
+
+        // Control operativo CL-08
+        if (!bolBuilderController.isCreadorOperativo()) {
+            mostrarAvisoMantenimiento();
+            return;
+        }
+
+        JPanel split = new JPanel(new BorderLayout(24, 0));
+        split.setOpaque(false);
+
+        // ==========================================
+        // 1. Panel Izquierdo (Categorías, Grid y Bandeja)
+        // ==========================================
+        JPanel leftPanel = new JPanel(new BorderLayout(0, 14));
+        leftPanel.setOpaque(false);
+
+        // Pestañas de categorías
+        JPanel tabsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        tabsPanel.setOpaque(false);
+
+        String[] categorias = {"Base", "Proteína", "Vegetal", "Topping", "Salsa"};
+        for (String cat : categorias) {
+            boolean activa = cat.equals(categoriaActiva);
+            UITheme.RoundedButton btnTab = new UITheme.RoundedButton(cat,
+                    activa ? UITheme.RoundedButton.ButtonStyle.PRIMARY : UITheme.RoundedButton.ButtonStyle.SECONDARY, 16);
+            btnTab.setPreferredSize(new Dimension(115, 36));
+            btnTab.addActionListener(e -> {
+                categoriaActiva = cat;
+                initUI();
+            });
+            tabsPanel.add(btnTab);
+        }
+        leftPanel.add(tabsPanel, BorderLayout.NORTH);
+
+        // Grid de tarjetas de ingredientes de la categoría activa
+        gridIngredientes = new JPanel(new GridLayout(0, 2, 14, 14));
+        gridIngredientes.setOpaque(false);
+
+        JScrollPane scrollGrid = new JScrollPane(gridIngredientes);
+        scrollGrid.setOpaque(false);
+        scrollGrid.getViewport().setOpaque(false);
+        scrollGrid.setBorder(null);
+        scrollGrid.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollGrid.getVerticalScrollBar().setUnitIncrement(16);
+        leftPanel.add(scrollGrid, BorderLayout.CENTER);
+
+        // Bandeja inferior "En tu bol"
+        UITheme.RoundedPanel bandejaPanel = new UITheme.RoundedPanel(16, UITheme.getBgSurface());
+        bandejaPanel.setPreferredSize(new Dimension(750, 72));
+        bandejaPanel.setLayout(new BorderLayout(12, 0));
+        bandejaPanel.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
+
+        JLabel lblTitBandeja = new JLabel("En tu bol:");
+        lblTitBandeja.setFont(UITheme.FONT_SMALL_BOLD);
+        lblTitBandeja.setForeground(UITheme.getTextSecondary());
+        bandejaPanel.add(lblTitBandeja, BorderLayout.WEST);
+
+        bandejaEnTuBol = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+        bandejaEnTuBol.setOpaque(false);
+        bandejaPanel.add(bandejaEnTuBol, BorderLayout.CENTER);
+
+        leftPanel.add(bandejaPanel, BorderLayout.SOUTH);
+        split.add(leftPanel, BorderLayout.CENTER);
+
+        // ==========================================
+        // 2. Panel Derecho: "Tu bol en vivo"
+        // ==========================================
+        UITheme.RoundedPanel rightPanel = new UITheme.RoundedPanel(20, UITheme.getBgSurface());
+        rightPanel.setPreferredSize(new Dimension(380, 560));
+        rightPanel.setLayout(new BoxLayout(rightPanel, BoxLayout.Y_AXIS));
+        rightPanel.setBorder(BorderFactory.createEmptyBorder(22, 24, 22, 24));
+
+        // Header: Título y Badge x/8
+        JPanel headerLive = new JPanel(new BorderLayout());
+        headerLive.setOpaque(false);
+        headerLive.setMaximumSize(new Dimension(340, 32));
+
+        JLabel lblTitLive = new JLabel("Tu bol en vivo");
+        lblTitLive.setFont(UITheme.FONT_TITLE_MD);
+        lblTitLive.setForeground(UITheme.getTextPrimary());
+        headerLive.add(lblTitLive, BorderLayout.WEST);
+
+        lblContadorIngredientes = new JLabel("0 / 8 ingredientes");
+        lblContadorIngredientes.setFont(UITheme.FONT_SMALL_BOLD);
+        lblContadorIngredientes.setForeground(UITheme.getBrandPrimary());
+        headerLive.add(lblContadorIngredientes, BorderLayout.EAST);
+        rightPanel.add(headerLive);
+
+        rightPanel.add(Box.createVerticalStrut(14));
+
+        // Contador circular / grande de calorías
+        JPanel calsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        calsPanel.setOpaque(false);
+        calsPanel.setMaximumSize(new Dimension(340, 48));
+
+        lblCaloriasGrandes = new JLabel("0 kcal");
+        lblCaloriasGrandes.setFont(new Font("Segoe UI", Font.BOLD, 34));
+        lblCaloriasGrandes.setForeground(UITheme.getTextPrimary());
+        calsPanel.add(lblCaloriasGrandes);
+        rightPanel.add(calsPanel);
+
+        rightPanel.add(Box.createVerticalStrut(16));
+
+        // Barras de progreso de macronutrientes
+        barProteinas = crearBarraMacro(UITheme.getMacroProtein());
+        lblValProteinas = new JLabel("0.0g");
+        rightPanel.add(crearFilaBarraMacro("Proteínas", barProteinas, lblValProteinas, UITheme.getMacroProtein()));
+        rightPanel.add(Box.createVerticalStrut(10));
+
+        barCarbos = crearBarraMacro(UITheme.getMacroCarbs());
+        lblValCarbos = new JLabel("0.0g");
+        rightPanel.add(crearFilaBarraMacro("Carbohidratos", barCarbos, lblValCarbos, UITheme.getMacroCarbs()));
+        rightPanel.add(Box.createVerticalStrut(10));
+
+        barGrasas = crearBarraMacro(UITheme.getMacroFats());
+        lblValGrasas = new JLabel("0.0g");
+        rightPanel.add(crearFilaBarraMacro("Grasas", barGrasas, lblValGrasas, UITheme.getMacroFats()));
+
+        rightPanel.add(Box.createVerticalStrut(14));
+
+        // Alérgenos acumulados en vivo
+        JLabel lblTitAl = new JLabel("Alérgenos en este bol:");
+        lblTitAl.setFont(UITheme.FONT_SMALL_BOLD);
+        lblTitAl.setForeground(UITheme.getTextSecondary());
+        lblTitAl.setAlignmentX(Component.LEFT_ALIGNMENT);
+        rightPanel.add(lblTitAl);
+        rightPanel.add(Box.createVerticalStrut(4));
+
+        panelAlergenosVivo = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 4));
+        panelAlergenosVivo.setOpaque(false);
+        panelAlergenosVivo.setMaximumSize(new Dimension(340, 52));
+        panelAlergenosVivo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        rightPanel.add(panelAlergenosVivo);
+
+        rightPanel.add(Box.createVerticalStrut(8));
+
+        // Banner de Alerta (CL-04 o CL-07)
+        bannerAlerta = new UITheme.RoundedPanel(12, UITheme.getAlertWarnBg());
+        bannerAlerta.setLayout(new BorderLayout());
+        bannerAlerta.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        bannerAlerta.setMaximumSize(new Dimension(340, 48));
+        bannerAlerta.setVisible(false);
+
+        lblMensajeAlerta = new JLabel("");
+        lblMensajeAlerta.setFont(UITheme.FONT_MICRO);
+        lblMensajeAlerta.setForeground(UITheme.getAlertWarnFg());
+        bannerAlerta.add(lblMensajeAlerta, BorderLayout.CENTER);
+        rightPanel.add(bannerAlerta);
+
+        rightPanel.add(Box.createVerticalGlue());
+
+        // Botón principal "Añadir Bol al Pedido · X.XX €"
+        btnAnadirBol = new UITheme.RoundedButton("Añadir Bol al Pedido · 2.50 €", UITheme.RoundedButton.ButtonStyle.PRIMARY, 18);
+        btnAnadirBol.setPreferredSize(new Dimension(330, 50));
+        btnAnadirBol.setMaximumSize(new Dimension(340, 50));
+        btnAnadirBol.addActionListener(e -> confirmarBolAPedido());
+        rightPanel.add(btnAnadirBol);
+
+        split.add(rightPanel, BorderLayout.EAST);
+        add(split, BorderLayout.CENTER);
+
+        cargarIngredientesCategoria();
+        actualizarMetricasEnVivo();
+    }
+
+    private void mostrarAvisoMantenimiento() {
+        UITheme.RoundedPanel aviso = new UITheme.RoundedPanel(24, UITheme.getAlertWarnBg());
+        aviso.setLayout(new BoxLayout(aviso, BoxLayout.Y_AXIS));
+        aviso.setBorder(BorderFactory.createEmptyBorder(60, 60, 60, 60));
+
+        JLabel lblTit = new JLabel("Creador de boles temporalmente no disponible (CL-08)");
+        lblTit.setIcon(UITheme.createAlertIcon(20, UITheme.getAlertWarnFg()));
+        lblTit.setFont(UITheme.FONT_TITLE_MD);
+        lblTit.setForeground(UITheme.getAlertWarnFg());
+        lblTit.setAlignmentX(Component.CENTER_ALIGNMENT);
+        aviso.add(lblTit);
+
+        aviso.add(Box.createVerticalStrut(16));
+        JLabel lblDesc = new JLabel("<html>Se han agotado más de 10 ingredientes del almacén. Por favor, consulta nuestra carta de platos fijos mientras reponemos existencias.</html>");
+        lblDesc.setFont(UITheme.FONT_BODY);
+        lblDesc.setForeground(UITheme.getTextPrimary());
+        lblDesc.setAlignmentX(Component.CENTER_ALIGNMENT);
+        aviso.add(lblDesc);
+
+        aviso.add(Box.createVerticalStrut(24));
+        UITheme.RoundedButton btnCarta = new UITheme.RoundedButton("Ver Carta de Platos Fijos  →", UITheme.RoundedButton.ButtonStyle.PRIMARY, 16);
+        btnCarta.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btnCarta.addActionListener(e -> mainFrame.mostrarPantalla("P03"));
+        aviso.add(btnCarta);
+
+        add(aviso, BorderLayout.CENTER);
+    }
+
+    private void cargarIngredientesCategoria() {
+        gridIngredientes.removeAll();
+        Map<String, List<Ingrediente>> agrupados = bolBuilderController.obtenerIngredientesAgrupadosPorCategoria();
+        List<Ingrediente> lista = agrupados.get(categoriaActiva);
+
+        if (lista != null) {
+            for (Ingrediente ing : lista) {
+                gridIngredientes.add(crearTarjetaIngrediente(ing));
+            }
+        }
+        gridIngredientes.revalidate();
+        gridIngredientes.repaint();
+    }
+
+    private JPanel crearTarjetaIngrediente(Ingrediente ing) {
+        boolean agotado = (ing.getStockDisponibleG() <= 0);
+        Color bg = agotado ? UITheme.getBgSurfaceAlt() : UITheme.getBgSurface();
+
+        UITheme.RoundedPanel card = new UITheme.RoundedPanel(16, bg);
+        card.setLayout(new BorderLayout(10, 8));
+        card.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        card.setPreferredSize(new Dimension(320, 115));
+
+        // Iniciales Avatar
+        String initials = ing.getNombre().substring(0, Math.min(2, ing.getNombre().length())).toUpperCase();
+        JPanel avatar = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Color abg = agotado ? UITheme.getBorderSubtle() : UITheme.getBgSageSoft();
+                Color afg = agotado ? UITheme.getTextMuted() : UITheme.getBrandPrimary();
+                UITheme.drawInitialsAvatar((Graphics2D) g, initials, 0, 0, 42, abg, afg);
+            }
+        };
+        avatar.setPreferredSize(new Dimension(42, 42));
+        avatar.setOpaque(false);
+        card.add(avatar, BorderLayout.WEST);
+
+        // Datos del ingrediente
+        JPanel center = new JPanel();
+        center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
+        center.setOpaque(false);
+
+        JLabel lblNom = new JLabel(ing.getNombre());
+        lblNom.setFont(UITheme.FONT_BODY_BOLD);
+        lblNom.setForeground(agotado ? UITheme.getTextMuted() : UITheme.getTextPrimary());
+        center.add(lblNom);
+
+        JLabel lblPrecio = new JLabel(String.format("%.2f €/100g · %.0f kcal", ing.getPrecio100g(), ing.getCalorias100g()));
+        lblPrecio.setFont(UITheme.FONT_MICRO);
+        lblPrecio.setForeground(UITheme.getTextSecondary());
+        center.add(lblPrecio);
+
+        card.add(center, BorderLayout.CENTER);
+
+        // Control de pesaje (JSpinner) y botón de añadir
+        JPanel east = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        east.setOpaque(false);
+
+        if (agotado) {
+            JLabel lblAg = new JLabel("Agotado · RN-03");
+            lblAg.setFont(UITheme.FONT_MICRO);
+            lblAg.setForeground(UITheme.getAlertErrFg());
+            east.add(lblAg);
+        } else {
+            int gramosActuales = obtenerGramosIngredienteEnBol(ing);
+            int gramosTmp = pesajesTemporales.getOrDefault(ing.getIdIngrediente(), gramosActuales > 0 ? gramosActuales : 50);
+
+            SpinnerNumberModel model = new SpinnerNumberModel(gramosTmp, 1, 500, 10);
+            JSpinner spinnerGramos = new JSpinner(model);
+            spinnerGramos.setPreferredSize(new Dimension(85, 32));
+            spinnerGramos.setFont(UITheme.FONT_SMALL_BOLD);
+
+            // Ajustar el editor del spinner para mostrar "XX g" y centrar el texto
+            JSpinner.DefaultEditor editor = (JSpinner.DefaultEditor) spinnerGramos.getEditor();
+            editor.getTextField().setFont(UITheme.FONT_SMALL_BOLD);
+            editor.getTextField().setHorizontalAlignment(JTextField.CENTER);
+
+            spinnerGramos.addChangeListener(e -> {
+                int val = (Integer) spinnerGramos.getValue();
+                pesajesTemporales.put(ing.getIdIngrediente(), val);
+            });
+
+            UITheme.RoundedButton btnAdd = new UITheme.RoundedButton(
+                    gramosActuales > 0 ? "Actualizar" : "Añadir",
+                    gramosActuales > 0 ? UITheme.RoundedButton.ButtonStyle.ACCENT_LIME : UITheme.RoundedButton.ButtonStyle.PRIMARY,
+                    12
+            );
+            btnAdd.setPreferredSize(new Dimension(74, 32));
+            btnAdd.setFont(UITheme.FONT_MICRO);
+
+            btnAdd.addActionListener(e -> {
+                try {
+                    int g = (Integer) spinnerGramos.getValue();
+                    pesajesTemporales.put(ing.getIdIngrediente(), g);
+                    bolBuilderController.agregarOActualizarIngrediente(ing, g);
+                    actualizarMetricasEnVivo();
+                    cargarIngredientesCategoria();
+                } catch (IllegalStateException ex) {
+                    mostrarAlerta(ex.getMessage(), true);
+                } catch (IllegalArgumentException ex) {
+                    mostrarAlerta(ex.getMessage(), false);
+                }
+            });
+
+            east.add(spinnerGramos);
+            east.add(btnAdd);
+        }
+
+        card.add(east, BorderLayout.EAST);
+        return card;
+    }
+
+    private int obtenerGramosIngredienteEnBol(Ingrediente ing) {
+        if (bolBuilderController.getBolEnCurso() != null && bolBuilderController.getBolEnCurso().getLineasIngredientes() != null) {
+            for (LineaBol lb : bolBuilderController.getBolEnCurso().getLineasIngredientes()) {
+                if (lb.getIngrediente().equals(ing)) {
+                    return lb.getCantidadGramos();
+                }
+            }
+        }
+        return 0;
+    }
+
+    private void actualizarMetricasEnVivo() {
+        Map<String, Double> macros = bolBuilderController.obtenerResumenNutricionalActual();
+        int numIng = bolBuilderController.getCantidadIngredientesActuales();
+
+        if (lblContadorIngredientes != null) {
+            lblContadorIngredientes.setText(numIng + " / 8 ingredientes");
+            lblContadorIngredientes.setForeground(numIng == 8 ? UITheme.getAlertErrFg() : UITheme.getBrandPrimary());
+        }
+
+        if (lblCaloriasGrandes != null) {
+            lblCaloriasGrandes.setText(String.format("%.0f kcal", macros.get("calorias")));
+        }
+
+        double prot = macros.get("proteinas");
+        double carb = macros.get("carbohidratos");
+        double gras = macros.get("grasas");
+
+        if (barProteinas != null) {
+            barProteinas.setValue((int) Math.min(100, prot));
+            lblValProteinas.setText(String.format("%.1fg", prot));
+        }
+        if (barCarbos != null) {
+            barCarbos.setValue((int) Math.min(100, carb));
+            lblValCarbos.setText(String.format("%.1fg", carb));
+        }
+        if (barGrasas != null) {
+            barGrasas.setValue((int) Math.min(100, gras));
+            lblValGrasas.setText(String.format("%.1fg", gras));
+        }
+
+        // Actualizar alérgenos acumulados
+        if (panelAlergenosVivo != null) {
+            panelAlergenosVivo.removeAll();
+            Set<Alergeno> alers = bolBuilderController.obtenerAlergenosActuales();
+            if (alers.isEmpty()) {
+                JLabel l = new JLabel("Ninguno detectado");
+                l.setFont(UITheme.FONT_MICRO);
+                l.setForeground(UITheme.getTextMuted());
+                panelAlergenosVivo.add(l);
+            } else {
+                for (Alergeno a : alers) {
+                    UITheme.RoundedPanel p = new UITheme.RoundedPanel(10, UITheme.getAlertWarnBg(), UITheme.getAlertWarnFg(), true);
+                    p.setLayout(new FlowLayout(FlowLayout.CENTER, 6, 2));
+                    JLabel la = new JLabel(a.getNombre());
+                    la.setFont(UITheme.FONT_MICRO);
+                    la.setForeground(UITheme.getAlertWarnFg());
+                    p.add(la);
+                    panelAlergenosVivo.add(p);
+                }
+            }
+            panelAlergenosVivo.revalidate();
+            panelAlergenosVivo.repaint();
+        }
+
+        // Alerta de volumen elevado (CL-07)
+        if (bolBuilderController.superaUmbralVolumenElevado()) {
+            mostrarAlerta("Aviso: Volumen o calorías muy elevados (>1000g o >1500 kcal).", false);
+        } else if (numIng < 8 && bannerAlerta != null && !bannerAlerta.isVisible()) {
+            bannerAlerta.setVisible(false);
+        }
+
+        // Precio total en botón
+        if (btnAnadirBol != null) {
+            double precio = bolBuilderController.getPrecioActual();
+            btnAnadirBol.setText(String.format("Añadir Bol al Pedido · %.2f €", precio));
+            btnAnadirBol.setEnabled(numIng > 0);
+        }
+
+        // Actualizar bandeja "En tu bol"
+        actualizarBandejaEnTuBol();
+    }
+
+    private void actualizarBandejaEnTuBol() {
+        if (bandejaEnTuBol == null) return;
+        bandejaEnTuBol.removeAll();
+
+        List<LineaBol> lineas = bolBuilderController.getBolEnCurso().getLineasIngredientes();
+        if (lineas == null || lineas.isEmpty()) {
+            JLabel vacio = new JLabel("Selecciona ingredientes arriba para armar tu bol.");
+            vacio.setFont(UITheme.FONT_SMALL);
+            vacio.setForeground(UITheme.getTextMuted());
+            bandejaEnTuBol.add(vacio);
+        } else {
+            for (LineaBol lb : lineas) {
+                UITheme.RoundedPanel chip = new UITheme.RoundedPanel(12, UITheme.getBgSageSoft());
+                chip.setLayout(new FlowLayout(FlowLayout.LEFT, 6, 2));
+
+                JLabel lblText = new JLabel(lb.getIngrediente().getNombre() + " (" + lb.getCantidadGramos() + "g)");
+                lblText.setFont(UITheme.FONT_MICRO);
+                lblText.setForeground(UITheme.getTextPrimary());
+                chip.add(lblText);
+
+                JButton btnX = new JButton();
+                btnX.setIcon(UITheme.createTrashIcon(12, UITheme.getAlertErrFg()));
+                btnX.setBorderPainted(false);
+                btnX.setContentAreaFilled(false);
+                btnX.setFocusPainted(false);
+                btnX.setCursor(new Cursor(Cursor.HAND_CURSOR));
+                btnX.setMargin(new Insets(0, 2, 0, 2));
+
+                btnX.addActionListener(e -> {
+                    bolBuilderController.eliminarIngrediente(lb.getIngrediente());
+                    actualizarMetricasEnVivo();
+                    cargarIngredientesCategoria();
+                });
+                chip.add(btnX);
+                bandejaEnTuBol.add(chip);
+            }
+        }
+        bandejaEnTuBol.revalidate();
+        bandejaEnTuBol.repaint();
+    }
+
+    private void mostrarAlerta(String mensaje, boolean esError) {
+        if (bannerAlerta == null || lblMensajeAlerta == null) return;
+        lblMensajeAlerta.setText(mensaje);
+        bannerAlerta.setCustomBg(esError ? UITheme.getAlertErrBg() : UITheme.getAlertWarnBg());
+        lblMensajeAlerta.setForeground(esError ? UITheme.getAlertErrFg() : UITheme.getAlertWarnFg());
+        bannerAlerta.setVisible(true);
+        revalidate();
+        repaint();
+    }
+
+    private void confirmarBolAPedido() {
+        if (bolBuilderController.getCantidadIngredientesActuales() == 0) {
+            JOptionPane.showMessageDialog(this, "Añade al menos un ingrediente a tu bol.", "Aviso", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        kioscoController.agregarBolAComanda(bolBuilderController.getBolEnCurso());
+        mainFrame.actualizarBarraSuperior();
+
+        // Reinicio completo del constructor de boles y estado visual
+        bolBuilderController.iniciarNuevoBol();
+        pesajesTemporales.clear();
+        actualizarMetricasEnVivo();
+        cargarIngredientesCategoria();
+
+        JOptionPane.showMessageDialog(this,
+                "¡Tu bol personalizado se ha añadido a la comanda de la mesa!",
+                "Bol Añadido",
+                JOptionPane.INFORMATION_MESSAGE);
+
+        mainFrame.mostrarPantalla("P06");
+    }
+
+    private JProgressBar crearBarraMacro(Color c) {
+        JProgressBar bar = new JProgressBar(0, 100);
+        bar.setValue(0);
+        bar.setPreferredSize(new Dimension(170, 8));
+        bar.setMaximumSize(new Dimension(180, 8));
+        bar.setForeground(c);
+        bar.setBackground(UITheme.getBgSurfaceAlt());
+        bar.setBorderPainted(false);
+        return bar;
+    }
+
+    private JPanel crearFilaBarraMacro(String etiqueta, JProgressBar bar, JLabel lblVal, Color c) {
+        JPanel p = new JPanel(new BorderLayout(8, 0));
+        p.setOpaque(false);
+        p.setMaximumSize(new Dimension(340, 22));
+
+        JLabel lblEtiq = new JLabel(etiqueta);
+        lblEtiq.setFont(UITheme.FONT_SMALL_BOLD);
+        lblEtiq.setForeground(UITheme.getTextSecondary());
+        lblEtiq.setPreferredSize(new Dimension(95, 20));
+
+        lblVal.setFont(UITheme.FONT_SMALL_BOLD);
+        lblVal.setForeground(c);
+        lblVal.setPreferredSize(new Dimension(48, 20));
+        lblVal.setHorizontalAlignment(SwingConstants.RIGHT);
+
+        p.add(lblEtiq, BorderLayout.WEST);
+        p.add(bar, BorderLayout.CENTER);
+        p.add(lblVal, BorderLayout.EAST);
+        return p;
+    }
+
+    public void refrescarTema() {
+        initUI();
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setColor(UITheme.getBgCanvas());
+        g2.fillRect(0, 0, getWidth(), getHeight());
+        g2.dispose();
+    }
+}

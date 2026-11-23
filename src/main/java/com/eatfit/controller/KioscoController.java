@@ -8,6 +8,8 @@ import com.eatfit.service.CalculadoraNutricionalService;
 import com.eatfit.service.CatalogoService;
 import com.eatfit.service.ComandaService;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -28,6 +30,7 @@ public class KioscoController {
 
     private int numeroMesa;
     private Comanda comandaActual;
+    private final List<Comanda> comandasEnviadasMesa = new ArrayList<>();
 
     public KioscoController() {
         this(new CatalogoService(), new ComandaService(), new AsistenteIAService(), new CalculadoraNutricionalService());
@@ -125,15 +128,46 @@ public class KioscoController {
         if (getCantidadTotalItems() == 0) {
             throw new IllegalStateException("No puedes enviar una comanda vacía a cocina (CL-05).");
         }
-        return comandaService.procesarYEnviarComanda(comandaActual);
+        boolean exito = comandaService.procesarYEnviarComanda(comandaActual);
+        if (exito) {
+            comandasEnviadasMesa.add(comandaActual);
+            this.comandaActual = new Comanda(this.numeroMesa);
+            LOGGER.info("Comanda enviada a cocina con éxito. Total acumulado mesa: " + getTotalAcumuladoMesa() + " €");
+        }
+        return exito;
     }
 
     /**
-     * Restablece la sesión de la tablet limpiando la comanda anterior tras el temporizador de auto-reset (RN-10).
+     * Restablece la sesión completa de la mesa (RN-10) al pagar en mostrador o nuevo cliente,
+     * limpiando tanto la comanda activa como el acumulado de rondas previas.
      */
     public void reiniciarSesionMesa() {
+        this.comandasEnviadasMesa.clear();
         this.comandaActual = new Comanda(this.numeroMesa);
-        LOGGER.info("Sesión de la Mesa " + numeroMesa + " reiniciada automáticamente (RN-10).");
+        LOGGER.info("Sesión de la Mesa " + numeroMesa + " reiniciada por completo (RN-10).");
+    }
+
+    public List<Comanda> getComandasEnviadasMesa() {
+        return comandasEnviadasMesa;
+    }
+
+    public Comanda getUltimaComandaEnviada() {
+        if (!comandasEnviadasMesa.isEmpty()) {
+            return comandasEnviadasMesa.get(comandasEnviadasMesa.size() - 1);
+        }
+        return null;
+    }
+
+    public double getTotalAcumuladoMesa() {
+        double total = 0.0;
+        for (Comanda c : comandasEnviadasMesa) {
+            total += c.calcularPrecioTotalComanda();
+        }
+        return total;
+    }
+
+    public double getTotalGeneralMesa() {
+        return getTotalAcumuladoMesa() + calcularPrecioTotalComanda();
     }
 
     public Comanda getComandaActual() {

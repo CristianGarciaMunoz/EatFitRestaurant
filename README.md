@@ -97,4 +97,4 @@ EatFitRestaurant/
 - [x] **Paso 3: Capa de Acceso a Datos (`com.eatfit.dao`)** (Interfaces e implementaciones JDBC puro con `PreparedStatement`).
 - [x] **Paso 4: Capa de Servicios (`com.eatfit.service`)** (Lógica de negocio, validaciones RN-01/RN-03 y cliente Gemini AI).
 - [x] **Paso 5: Capa de Controladores (`com.eatfit.controller`)** (Coordinación de eventos y orquestación de flujos).
-- [ ] **Paso 6: Capa de Vista (`com.eatfit.view`)** (Pantallas Swing táctiles 1280x720, P01 a P08).
+- [x] **Paso 6: Capa de Vista (`com.eatfit.view`) y Main** (Pantallas Swing táctiles 1280x720, P01 a P10, modo Claro/Oscuro y punto de entrada).

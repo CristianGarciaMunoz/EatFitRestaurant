@@ -16,6 +16,7 @@ public class Comanda {
     private int numeroMesa;
     private String estado;
     private Timestamp fechaHora;
+    private double precioTotalPersistido;
     private List<BolPersonalizado> boles;
     private List<PlatoFijo> platosFijos;
 
@@ -71,7 +72,18 @@ public class Comanda {
         for (PlatoFijo plato : platosFijos) {
             total += plato.getPrecioBase();
         }
+        if (total == 0.0 && precioTotalPersistido > 0) {
+            return precioTotalPersistido;
+        }
         return total;
+    }
+
+    public double getPrecioTotalPersistido() {
+        return precioTotalPersistido;
+    }
+
+    public void setPrecioTotalPersistido(double precioTotalPersistido) {
+        this.precioTotalPersistido = precioTotalPersistido;
     }
 
     /**

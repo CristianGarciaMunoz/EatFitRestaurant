@@ -42,15 +42,23 @@ public class AsistenteIAService {
     private final Gson gson;
 
     public AsistenteIAService() {
-        this(new IngredienteDAOImpl(), new PlatoFijoDAOImpl(),
-             HttpClient.newBuilder().connectTimeout(TIMEOUT).build());
+        this(new IngredienteDAOImpl(), new PlatoFijoDAOImpl(), crearHttpClientSeguro());
     }
 
     public AsistenteIAService(IngredienteDAO ingredienteDAO, PlatoFijoDAO platoFijoDAO, HttpClient httpClient) {
         this.ingredienteDAO = (ingredienteDAO != null) ? ingredienteDAO : new IngredienteDAOImpl();
         this.platoFijoDAO = (platoFijoDAO != null) ? platoFijoDAO : new PlatoFijoDAOImpl();
-        this.httpClient = (httpClient != null) ? httpClient : HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
+        this.httpClient = (httpClient != null) ? httpClient : crearHttpClientSeguro();
         this.gson = new Gson();
+    }
+
+    private static HttpClient crearHttpClientSeguro() {
+        try {
+            return HttpClient.newBuilder().connectTimeout(TIMEOUT).build();
+        } catch (Throwable t) {
+            LOGGER.log(Level.WARNING, "No se pudo inicializar HttpClient (modo degradado activo para Asistente IA): {0}", t.getMessage());
+            return null;
+        }
     }
 
     /**
@@ -68,7 +76,12 @@ public class AsistenteIAService {
         String apiKey = ConfigLoader.getGeminiApiKey();
         String model = ConfigLoader.getGeminiModel();
 
-        // 1. Validar clave de API presente
+        // 1. Validar cliente HTTP y clave de API presente
+        if (httpClient == null) {
+            LOGGER.log(Level.WARNING, "HttpClient no disponible. Activando modo degradado.");
+            return MENSAJE_MODO_DEGRADADO;
+        }
+
         if (apiKey == null || apiKey.trim().isEmpty() || apiKey.contains("TU_API_KEY")) {
             LOGGER.log(Level.WARNING, "Clave de API de Gemini no configurada o plantilla sin editar. Activando modo degradado.");
             return MENSAJE_MODO_DEGRADADO;
