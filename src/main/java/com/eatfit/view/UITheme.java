@@ -41,19 +41,19 @@ public final class UITheme {
     public static final Color CL_ALERT_OK_BG = Color.decode("#E6F2EA");
     public static final Color CL_ALERT_OK_FG = Color.decode("#1E6B3B");
 
-    // Paleta Modo Oscuro (Forest Night)
-    public static final Color DK_BG_CANVAS = Color.decode("#111714");
-    public static final Color DK_BG_SURFACE = Color.decode("#19221E");
-    public static final Color DK_BG_SURFACE_ALT = Color.decode("#222E28");
-    public static final Color DK_BG_SAGE_SOFT = Color.decode("#1F3329");
+    // Paleta Modo Oscuro (Negro / Gris Carbón elegante con acento esmeralda oscuro)
+    public static final Color DK_BG_CANVAS = Color.decode("#121212");
+    public static final Color DK_BG_SURFACE = Color.decode("#1E1E1E");
+    public static final Color DK_BG_SURFACE_ALT = Color.decode("#282828");
+    public static final Color DK_BG_SAGE_SOFT = Color.decode("#1A2E23");
     public static final Color DK_BRAND_PRIMARY = Color.decode("#2E7D5B");
     public static final Color DK_BRAND_HOVER = Color.decode("#3A966E");
     public static final Color DK_ACCENT_LIME = Color.decode("#DDF093");
-    public static final Color DK_ACCENT_LIME_TEXT = Color.decode("#111714");
-    public static final Color DK_TEXT_PRIMARY = Color.decode("#F2F4F0");
-    public static final Color DK_TEXT_SECONDARY = Color.decode("#A3B0A8");
-    public static final Color DK_TEXT_MUTED = Color.decode("#6E7C74");
-    public static final Color DK_BORDER_SUBTLE = Color.decode("#2A3831");
+    public static final Color DK_ACCENT_LIME_TEXT = Color.decode("#121212");
+    public static final Color DK_TEXT_PRIMARY = Color.decode("#F2F2F2");
+    public static final Color DK_TEXT_SECONDARY = Color.decode("#B0B0B0");
+    public static final Color DK_TEXT_MUTED = Color.decode("#7A7A7A");
+    public static final Color DK_BORDER_SUBTLE = Color.decode("#333333");
     public static final Color DK_MACRO_PROTEIN = Color.decode("#4CAF7D");
     public static final Color DK_MACRO_CARBS = Color.decode("#F09D46");
     public static final Color DK_MACRO_FATS = Color.decode("#BDD658");
@@ -83,7 +83,184 @@ public final class UITheme {
     public static void setDarkMode(boolean dark) {
         if (darkMode != dark) {
             darkMode = dark;
+            actualizarUIManager();
             notificarCambioTema();
+        }
+    }
+
+    public static void actualizarUIManager() {
+        UIManager.put("OptionPane.background", getBgSurface());
+        UIManager.put("Panel.background", getBgSurface());
+        UIManager.put("OptionPane.messageForeground", getTextPrimary());
+    }
+
+    public static void estilizarCampoTexto(javax.swing.text.JTextComponent campo) {
+        if (campo == null) return;
+        campo.setBackground(getBgSurfaceAlt());
+        campo.setForeground(getTextPrimary());
+        campo.setCaretColor(getTextPrimary());
+    }
+
+    public static void estilizarSpinner(JSpinner spinner) {
+        if (spinner == null) return;
+        spinner.setUI(new javax.swing.plaf.basic.BasicSpinnerUI() {
+            @Override
+            protected Component createNextButton() {
+                JButton btn = crearBotonFlechaSpinner("▲");
+                installNextButtonListeners(btn);
+                return btn;
+            }
+
+            @Override
+            protected Component createPreviousButton() {
+                JButton btn = crearBotonFlechaSpinner("▼");
+                installPreviousButtonListeners(btn);
+                return btn;
+            }
+        });
+        spinner.setBackground(getBgSurfaceAlt());
+        spinner.setForeground(getTextPrimary());
+        spinner.setBorder(BorderFactory.createLineBorder(getBorderSubtle(), 1));
+        JComponent ed = spinner.getEditor();
+        if (ed instanceof JSpinner.DefaultEditor defEd) {
+            estilizarCampoTexto(defEd.getTextField());
+            defEd.getTextField().setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
+        }
+    }
+
+    private static JButton crearBotonFlechaSpinner(String simbolo) {
+        boolean esArriba = "▲".equals(simbolo);
+        JButton btn = new JButton(simbolo) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+                Color bg = !isEnabled()
+                        ? getBgSurface()
+                        : (getModel().isRollover() ? getBorderSubtle() : getBgSurfaceAlt());
+                g2.setColor(bg);
+                g2.fillRect(0, 0, getWidth(), getHeight());
+
+                // Borde sutil izquierdo y divisor horizontal
+                g2.setColor(getBorderSubtle());
+                g2.drawLine(0, 0, 0, getHeight());
+                if (esArriba) {
+                    g2.drawLine(0, getHeight() - 1, getWidth(), getHeight() - 1);
+                }
+
+                // Triángulo vectorial centrado
+                g2.setColor(isEnabled() ? getTextPrimary() : getTextMuted());
+                float cx = getWidth() / 2f;
+                float cy = getHeight() / 2f;
+                float hw = 3.5f;
+                float hh = 2.5f;
+
+                Path2D.Float tri = new Path2D.Float();
+                if (esArriba) {
+                    tri.moveTo(cx, cy - hh);
+                    tri.lineTo(cx - hw, cy + hh);
+                    tri.lineTo(cx + hw, cy + hh);
+                } else {
+                    tri.moveTo(cx - hw, cy - hh);
+                    tri.lineTo(cx + hw, cy - hh);
+                    tri.lineTo(cx, cy + hh);
+                }
+                tri.closePath();
+                g2.fill(tri);
+                g2.dispose();
+            }
+        };
+        btn.setPreferredSize(new Dimension(22, 17));
+        btn.setMargin(new Insets(0, 0, 0, 0));
+        btn.setBorderPainted(false);
+        btn.setFocusPainted(false);
+        btn.setContentAreaFilled(false);
+        btn.setOpaque(false);
+        btn.setRolloverEnabled(true);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        return btn;
+    }
+
+    public static void estilizarCombo(JComboBox<?> combo) {
+        if (combo == null) return;
+        combo.setUI(new javax.swing.plaf.basic.BasicComboBoxUI() {
+            @Override
+            protected JButton createArrowButton() {
+                return crearBotonFlechaSpinner("▼");
+            }
+
+            @Override
+            public void paintCurrentValueBackground(Graphics g, Rectangle bounds, boolean hasFocus) {
+                g.setColor(getBgSurfaceAlt());
+                g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+            }
+
+            @Override
+            protected javax.swing.plaf.basic.ComboPopup createPopup() {
+                javax.swing.plaf.basic.BasicComboPopup popup = new javax.swing.plaf.basic.BasicComboPopup(comboBox);
+                JList<?> list = popup.getList();
+                list.setBackground(getBgSurfaceAlt());
+                list.setForeground(getTextPrimary());
+                list.setSelectionBackground(getBrandPrimary());
+                list.setSelectionForeground(Color.WHITE);
+                popup.setBorder(BorderFactory.createLineBorder(getBorderSubtle(), 1));
+                return popup;
+            }
+        });
+        combo.setOpaque(true);
+        combo.setBackground(getBgSurfaceAlt());
+        combo.setForeground(getTextPrimary());
+        combo.setBorder(BorderFactory.createLineBorder(getBorderSubtle(), 1));
+        combo.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
+                                                          boolean isSelected, boolean cellHasFocus) {
+                JLabel lbl = (JLabel) super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                lbl.setOpaque(true);
+                lbl.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+                if (isSelected) {
+                    lbl.setBackground(getBrandPrimary());
+                    lbl.setForeground(Color.WHITE);
+                } else {
+                    lbl.setBackground(getBgSurfaceAlt());
+                    lbl.setForeground(getTextPrimary());
+                }
+                return lbl;
+            }
+        });
+    }
+
+    public static void aplicarTemaContenedor(Container cont) {
+        if (cont == null) return;
+        cont.setBackground(getBgCanvas());
+        for (Component comp : cont.getComponents()) {
+            if (comp instanceof JPanel p) {
+                if (!(p instanceof RoundedPanel)) {
+                    p.setBackground(getBgCanvas());
+                }
+                aplicarTemaContenedor(p);
+            } else if (comp instanceof JScrollPane sp) {
+                sp.setBackground(getBgSurface());
+                sp.getViewport().setBackground(getBgSurface());
+                aplicarTemaContenedor(sp.getViewport());
+            } else if (comp instanceof JViewport vp) {
+                vp.setBackground(getBgSurface());
+                aplicarTemaContenedor(vp);
+            } else if (comp instanceof JLabel lbl) {
+                lbl.setForeground(getTextPrimary());
+            } else if (comp instanceof JCheckBox chk) {
+                chk.setBackground(getBgCanvas());
+                chk.setForeground(getTextPrimary());
+            } else if (comp instanceof javax.swing.text.JTextComponent tc) {
+                estilizarCampoTexto(tc);
+            } else if (comp instanceof JSpinner spn) {
+                estilizarSpinner(spn);
+            } else if (comp instanceof JComboBox<?> cmb) {
+                estilizarCombo(cmb);
+            } else if (comp instanceof Container child) {
+                aplicarTemaContenedor(child);
+            }
         }
     }
 
@@ -187,7 +364,8 @@ public final class UITheme {
             SECONDARY,
             ACCENT_LIME,
             OUTLINE,
-            DANGER
+            DANGER,
+            TAB_ACTIVE
         }
 
         private int cornerRadius;
@@ -292,6 +470,11 @@ public final class UITheme {
                         bg = hovered ? getAlertErrBg().darker() : getAlertErrBg();
                         fg = getAlertErrFg();
                         border = getAlertErrFg();
+                    }
+                    case TAB_ACTIVE -> {
+                        bg = darkMode ? Color.decode("#3D3D3D") : Color.decode("#E2E0D8");
+                        fg = getTextPrimary();
+                        border = darkMode ? Color.decode("#5E5E5E") : Color.decode("#B8B5AC");
                     }
                     default -> {
                         bg = getBgSurface();
@@ -467,6 +650,162 @@ public final class UITheme {
                 g2.fillOval(x + (int) (size * 0.35f), y + (int) (size * 0.22f), (int) (size * 0.4f), (int) (size * 0.28f));
                 g2.setColor(getMacroCarbs());
                 g2.fillOval(x + (int) (size * 0.58f), y + (int) (size * 0.28f), (int) (size * 0.35f), (int) (size * 0.25f));
+
+                g2.dispose();
+            }
+
+            @Override public int getIconWidth() { return size; }
+            @Override public int getIconHeight() { return size; }
+        };
+    }
+
+    /**
+     * Icono vectorial de bol saludable (cuenco verde bosque con ingredientes coloridos encima)
+     * para las tarjetas de la carta de platos fijos.
+     */
+    public static Icon crearIconoBolSaludable(int size) {
+        return new Icon() {
+            @Override
+            public void paintIcon(Component c, Graphics g, int x, int y) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+                // Fondo circular suave salvia
+                g2.setColor(getBgSageSoft());
+                g2.fill(new Ellipse2D.Float(x, y, size, size));
+
+                float cx = x + size / 2f;
+                float topY = y + size * 0.46f;
+                float bowlW = size * 0.72f;
+                float bowlLeft = cx - bowlW / 2f;
+                float bowlRight = cx + bowlW / 2f;
+                float bottomY = y + size * 0.84f;
+
+                // Ingredientes coloridos asomando por encima del cuenco
+                // 1. Base de hojas verdes (espinaca / aguacate)
+                g2.setColor(Color.decode("#4CAF7D"));
+                g2.fill(new Ellipse2D.Float(cx - size * 0.30f, y + size * 0.25f, size * 0.28f, size * 0.24f));
+                g2.setColor(Color.decode("#7CB342"));
+                g2.fill(new Ellipse2D.Float(cx + size * 0.04f, y + size * 0.24f, size * 0.26f, size * 0.23f));
+
+                // 2. Proteína / Salmón / Tomate coral
+                g2.setColor(Color.decode("#E76F51"));
+                g2.fill(new Ellipse2D.Float(cx - size * 0.14f, y + size * 0.19f, size * 0.26f, size * 0.22f));
+
+                // 3. Carbohidrato / Boniato / Maíz naranja-dorado
+                g2.setColor(Color.decode("#F4A261"));
+                g2.fill(new Ellipse2D.Float(cx - size * 0.24f, y + size * 0.32f, size * 0.20f, size * 0.18f));
+                g2.setColor(Color.decode("#E9C46A"));
+                g2.fill(new Ellipse2D.Float(cx + size * 0.08f, y + size * 0.31f, size * 0.19f, size * 0.17f));
+
+                // 4. Cuenco verde bosque
+                Path2D.Float bowl = new Path2D.Float();
+                bowl.moveTo(bowlLeft, topY);
+                bowl.lineTo(bowlRight, topY);
+                bowl.curveTo(bowlRight, bottomY, bowlLeft, bottomY, bowlLeft, topY);
+                bowl.closePath();
+                g2.setColor(CL_BRAND_PRIMARY);
+                g2.fill(bowl);
+
+                // Borde superior luminoso del cuenco
+                g2.setColor(CL_ACCENT_LIME);
+                g2.setStroke(new BasicStroke(Math.max(1.4f, size * 0.045f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g2.draw(new Line2D.Float(bowlLeft + 1, topY, bowlRight - 1, topY));
+
+                g2.dispose();
+            }
+
+            @Override public int getIconWidth() { return size; }
+            @Override public int getIconHeight() { return size; }
+        };
+    }
+
+    /**
+     * Icono vectorial según categoría de ingrediente:
+     * Base (pasta/patata), Proteína (carne), Vegetal (brócoli), Topping (fruto seco), Salsa (bote de salsa).
+     */
+    public static Icon crearIconoCategoriaIngrediente(String categoria, int size) {
+        return new Icon() {
+            @Override
+            public void paintIcon(Component c, Graphics g, int x, int y) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+                // Fondo circular salvia suave
+                g2.setColor(getBgSageSoft());
+                g2.fill(new Ellipse2D.Float(x, y, size, size));
+
+                String cat = (categoria != null) ? categoria.trim().toLowerCase() : "";
+                float cx = x + size / 2f;
+                float cy = y + size / 2f;
+
+                if (cat.contains("prote")) {
+                    // Filete / carne
+                    Path2D.Float meat = new Path2D.Float();
+                    meat.moveTo(x + size * 0.24f, y + size * 0.48f);
+                    meat.curveTo(x + size * 0.22f, y + size * 0.26f, x + size * 0.62f, y + size * 0.22f, x + size * 0.76f, y + size * 0.40f);
+                    meat.curveTo(x + size * 0.84f, y + size * 0.56f, x + size * 0.68f, y + size * 0.76f, x + size * 0.42f, y + size * 0.72f);
+                    meat.curveTo(x + size * 0.28f, y + size * 0.70f, x + size * 0.24f, y + size * 0.60f, x + size * 0.24f, y + size * 0.48f);
+                    meat.closePath();
+                    g2.setColor(Color.decode("#C95B49"));
+                    g2.fill(meat);
+
+                    // Hueso / veta clara
+                    g2.setColor(Color.decode("#F5EBE0"));
+                    g2.fill(new Ellipse2D.Float(cx + size * 0.04f, cy - size * 0.06f, size * 0.14f, size * 0.14f));
+                    g2.setStroke(new BasicStroke(Math.max(1.2f, size * 0.045f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    g2.setColor(Color.decode("#8C3225"));
+                    g2.draw(new Line2D.Float(x + size * 0.34f, y + size * 0.44f, x + size * 0.46f, y + size * 0.58f));
+                } else if (cat.contains("vegetal")) {
+                    // Brócoli
+                    g2.setColor(Color.decode("#7CB342"));
+                    g2.fillRoundRect((int) (cx - size * 0.08f), (int) (cy + size * 0.04f), (int) (size * 0.16f), (int) (size * 0.28f), 4, 4);
+
+                    g2.setColor(Color.decode("#2E7D32"));
+                    g2.fill(new Ellipse2D.Float(cx - size * 0.26f, y + size * 0.26f, size * 0.26f, size * 0.26f));
+                    g2.fill(new Ellipse2D.Float(cx, y + size * 0.26f, size * 0.26f, size * 0.26f));
+                    g2.setColor(Color.decode("#388E3C"));
+                    g2.fill(new Ellipse2D.Float(cx - size * 0.15f, y + size * 0.18f, size * 0.30f, size * 0.28f));
+                } else if (cat.contains("topping")) {
+                    // Fruto seco (almendra / avellana)
+                    AffineTransform old = g2.getTransform();
+                    g2.rotate(Math.toRadians(-25), cx, cy);
+                    g2.setColor(Color.decode("#A66E38"));
+                    g2.fill(new Ellipse2D.Float(cx - size * 0.17f, cy - size * 0.26f, size * 0.34f, size * 0.52f));
+                    g2.setColor(Color.decode("#D4A373"));
+                    g2.setStroke(new BasicStroke(Math.max(1.2f, size * 0.04f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    g2.draw(new Line2D.Float(cx - size * 0.05f, cy - size * 0.14f, cx - size * 0.05f, cy + size * 0.14f));
+                    g2.setTransform(old);
+                } else if (cat.contains("salsa")) {
+                    // Bote de salsa
+                    g2.setColor(Color.decode("#E76F51"));
+                    g2.fillRoundRect((int) (cx - size * 0.14f), (int) (y + size * 0.34f), (int) (size * 0.28f), (int) (size * 0.44f), 6, 6);
+                    // Tapón y boquilla
+                    g2.setColor(Color.decode("#F4A261"));
+                    g2.fillRect((int) (cx - size * 0.10f), (int) (y + size * 0.26f), (int) (size * 0.20f), (int) (size * 0.09f));
+                    Path2D.Float tip = new Path2D.Float();
+                    tip.moveTo(cx - size * 0.05f, y + size * 0.26f);
+                    tip.lineTo(cx, y + size * 0.15f);
+                    tip.lineTo(cx + size * 0.05f, y + size * 0.26f);
+                    tip.closePath();
+                    g2.fill(tip);
+                    // Etiqueta del bote
+                    g2.setColor(Color.decode("#F8F7F2"));
+                    g2.fillRect((int) (cx - size * 0.10f), (int) (y + size * 0.46f), (int) (size * 0.20f), (int) (size * 0.16f));
+                } else {
+                    // Base: pasta / grano / patata dorada en cuenco
+                    g2.setColor(Color.decode("#E9C46A"));
+                    g2.fill(new Ellipse2D.Float(cx - size * 0.24f, y + size * 0.28f, size * 0.26f, size * 0.22f));
+                    g2.setColor(Color.decode("#F4A261"));
+                    g2.fill(new Ellipse2D.Float(cx - size * 0.02f, y + size * 0.26f, size * 0.26f, size * 0.22f));
+                    Path2D.Float bowl = new Path2D.Float();
+                    bowl.moveTo(x + size * 0.20f, y + size * 0.46f);
+                    bowl.lineTo(x + size * 0.80f, y + size * 0.46f);
+                    bowl.curveTo(x + size * 0.78f, y + size * 0.78f, x + size * 0.22f, y + size * 0.78f, x + size * 0.20f, y + size * 0.46f);
+                    bowl.closePath();
+                    g2.setColor(CL_BRAND_PRIMARY);
+                    g2.fill(bowl);
+                }
 
                 g2.dispose();
             }

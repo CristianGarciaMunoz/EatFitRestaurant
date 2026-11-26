@@ -9,6 +9,7 @@ import com.eatfit.service.CatalogoService;
 import com.eatfit.service.ComandaService;
 
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Logger;
 
 /**
@@ -142,6 +143,11 @@ public class AdminController {
         return catalogoService.cambiarDisponibilidadPlato(idPlatoFijo, disponible);
     }
 
+    public boolean eliminarODesactivarPlatoFijo(int idPlatoFijo) {
+        validarAccesoProtegido();
+        return catalogoService.eliminarODesactivarPlatoFijo(idPlatoFijo);
+    }
+
     // ==========================================
     // Supervisión de Comandas
     // ==========================================
@@ -154,5 +160,19 @@ public class AdminController {
     public boolean actualizarEstadoComanda(int idComanda, String nuevoEstado) {
         validarAccesoProtegido();
         return comandaService.actualizarEstadoComanda(idComanda, nuevoEstado);
+    }
+
+    // ==========================================
+    // Resumen Diario y Caja (P11)
+    // ==========================================
+
+    public Map<String, Object> obtenerResumenDiario() {
+        validarAccesoProtegido();
+        return comandaService.obtenerResumenDiario();
+    }
+
+    public List<Comanda> listarComandasDeHoy() {
+        validarAccesoProtegido();
+        return comandaService.obtenerComandasDeHoy();
     }
 }

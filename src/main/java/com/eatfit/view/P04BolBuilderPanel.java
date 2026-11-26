@@ -41,6 +41,7 @@ public class P04BolBuilderPanel extends JPanel {
     private JPanel panelAlergenosVivo;
     private UITheme.RoundedPanel bannerAlerta;
     private JLabel lblMensajeAlerta;
+    private Timer timerAlerta;
     private UITheme.RoundedButton btnAnadirBol;
 
     // Caché de pesajes seleccionados en UI para cada ingrediente (JSpinner)
@@ -94,11 +95,15 @@ public class P04BolBuilderPanel extends JPanel {
         }
         leftPanel.add(tabsPanel, BorderLayout.NORTH);
 
-        // Grid de tarjetas de ingredientes de la categoría activa
-        gridIngredientes = new JPanel(new GridLayout(0, 2, 14, 14));
+        // Grid de tarjetas de ingredientes de la categoría activa (3 columnas compactas, envuelto en BorderLayout.NORTH)
+        gridIngredientes = new JPanel(new GridLayout(0, 3, 12, 12));
         gridIngredientes.setOpaque(false);
 
-        JScrollPane scrollGrid = new JScrollPane(gridIngredientes);
+        JPanel wrapperGrid = new JPanel(new BorderLayout());
+        wrapperGrid.setOpaque(false);
+        wrapperGrid.add(gridIngredientes, BorderLayout.NORTH);
+
+        JScrollPane scrollGrid = new JScrollPane(wrapperGrid);
         scrollGrid.setOpaque(false);
         scrollGrid.getViewport().setOpaque(false);
         scrollGrid.setBorder(null);
@@ -272,68 +277,121 @@ public class P04BolBuilderPanel extends JPanel {
         Color bg = agotado ? UITheme.getBgSurfaceAlt() : UITheme.getBgSurface();
 
         UITheme.RoundedPanel card = new UITheme.RoundedPanel(16, bg);
-        card.setLayout(new BorderLayout(10, 8));
-        card.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
-        card.setPreferredSize(new Dimension(320, 115));
+        card.setLayout(new BorderLayout(0, 8));
+        card.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
+        card.setPreferredSize(new Dimension(250, 144));
 
-        // Iniciales Avatar
-        String initials = ing.getNombre().substring(0, Math.min(2, ing.getNombre().length())).toUpperCase();
-        JPanel avatar = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                Color abg = agotado ? UITheme.getBorderSubtle() : UITheme.getBgSageSoft();
-                Color afg = agotado ? UITheme.getTextMuted() : UITheme.getBrandPrimary();
-                UITheme.drawInitialsAvatar((Graphics2D) g, initials, 0, 0, 42, abg, afg);
-            }
-        };
-        avatar.setPreferredSize(new Dimension(42, 42));
-        avatar.setOpaque(false);
-        card.add(avatar, BorderLayout.WEST);
+        // Cabecera: Icono vectorial por categoría + Nombre (16px) + Precio/kcal (13px)
+        JPanel topRow = new JPanel(new BorderLayout(10, 0));
+        topRow.setOpaque(false);
 
-        // Datos del ingrediente
-        JPanel center = new JPanel();
-        center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
-        center.setOpaque(false);
+        JLabel lblIcono = new JLabel(UITheme.crearIconoCategoriaIngrediente(ing.getCategoria(), 40));
+        lblIcono.setPreferredSize(new Dimension(40, 40));
+        topRow.add(lblIcono, BorderLayout.WEST);
 
-        JLabel lblNom = new JLabel(ing.getNombre());
-        lblNom.setFont(UITheme.FONT_BODY_BOLD);
+        JPanel infoPanel = new JPanel();
+        infoPanel.setLayout(new BoxLayout(infoPanel, BoxLayout.Y_AXIS));
+        infoPanel.setOpaque(false);
+
+        JLabel lblNom = new JLabel("<html><div style='width:175px;'>" + ing.getNombre() + "</div></html>");
+        lblNom.setFont(new Font("Segoe UI", Font.BOLD, 16));
         lblNom.setForeground(agotado ? UITheme.getTextMuted() : UITheme.getTextPrimary());
-        center.add(lblNom);
+        infoPanel.add(lblNom);
+
+        infoPanel.add(Box.createVerticalStrut(3));
 
         JLabel lblPrecio = new JLabel(String.format("%.2f €/100g · %.0f kcal", ing.getPrecio100g(), ing.getCalorias100g()));
-        lblPrecio.setFont(UITheme.FONT_MICRO);
+        lblPrecio.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         lblPrecio.setForeground(UITheme.getTextSecondary());
-        center.add(lblPrecio);
+        infoPanel.add(lblPrecio);
 
-        card.add(center, BorderLayout.CENTER);
+        topRow.add(infoPanel, BorderLayout.CENTER);
+        card.add(topRow, BorderLayout.NORTH);
 
-        // Control de pesaje (JSpinner) y botón de añadir
+        // Centro/Pie: Macros (13px) + Spinner y botón
+        JPanel bottomStack = new JPanel(new BorderLayout(0, 6));
+        bottomStack.setOpaque(false);
+
+        JLabel lblMacros = new JLabel(String.format("P: %.0fg · C: %.0fg · G: %.0fg",
+                ing.getProteinas100g(), ing.getCarbohidratos100g(), ing.getGrasas100g()));
+        lblMacros.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblMacros.setForeground(UITheme.getTextSecondary());
+        bottomStack.add(lblMacros, BorderLayout.NORTH);
+
         JPanel east = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         east.setOpaque(false);
 
         if (agotado) {
             JLabel lblAg = new JLabel("Agotado · RN-03");
-            lblAg.setFont(UITheme.FONT_MICRO);
+            lblAg.setFont(UITheme.FONT_SMALL_BOLD);
             lblAg.setForeground(UITheme.getAlertErrFg());
             east.add(lblAg);
         } else {
             int gramosActuales = obtenerGramosIngredienteEnBol(ing);
-            int gramosTmp = pesajesTemporales.getOrDefault(ing.getIdIngrediente(), gramosActuales > 0 ? gramosActuales : 50);
+            int maxPermitido = Math.min(500, Math.max(1, ing.getStockDisponibleG()));
+            int gramosTmp = Math.min(maxPermitido,
+                    pesajesTemporales.getOrDefault(ing.getIdIngrediente(), gramosActuales > 0 ? gramosActuales : Math.min(50, maxPermitido)));
 
-            SpinnerNumberModel model = new SpinnerNumberModel(gramosTmp, 1, 500, 10);
+            SpinnerNumberModel model = new SpinnerNumberModel(gramosTmp, 1, maxPermitido, 10);
             JSpinner spinnerGramos = new JSpinner(model);
-            spinnerGramos.setPreferredSize(new Dimension(85, 32));
-            spinnerGramos.setFont(UITheme.FONT_SMALL_BOLD);
+            spinnerGramos.setPreferredSize(new Dimension(74, 34));
+            spinnerGramos.setFont(UITheme.FONT_BODY_BOLD);
+            UITheme.estilizarSpinner(spinnerGramos);
 
-            // Ajustar el editor del spinner para mostrar "XX g" y centrar el texto
+            // Ajustar el editor del spinner para mostrar los gramos centrados
             JSpinner.DefaultEditor editor = (JSpinner.DefaultEditor) spinnerGramos.getEditor();
-            editor.getTextField().setFont(UITheme.FONT_SMALL_BOLD);
+            editor.getTextField().setFont(UITheme.FONT_BODY_BOLD);
             editor.getTextField().setHorizontalAlignment(JTextField.CENTER);
+
+            JButton btnUp = buscarBotonSpinner(spinnerGramos, "▲");
+            Runnable actualizarEstadoBtnUp = () -> {
+                if (btnUp != null) {
+                    int valActual = (Integer) spinnerGramos.getValue();
+                    boolean enTope = valActual >= maxPermitido;
+                    btnUp.setEnabled(!enTope);
+                    btnUp.setForeground(enTope ? UITheme.getTextMuted() : UITheme.getTextPrimary());
+                    btnUp.setBackground(enTope ? UITheme.getBgSurface() : UITheme.getBgSurfaceAlt());
+                }
+            };
+            actualizarEstadoBtnUp.run();
+
+            if (btnUp != null) {
+                btnUp.addMouseListener(new java.awt.event.MouseAdapter() {
+                    @Override
+                    public void mousePressed(java.awt.event.MouseEvent e) {
+                        int valActual = (Integer) spinnerGramos.getValue();
+                        if (valActual >= maxPermitido) {
+                            String aviso = kioscoController.validarLimiteCantidadIngrediente(ing, valActual + 10);
+                            if (aviso != null) {
+                                mostrarAlertaTemporal(aviso, false);
+                            }
+                        }
+                    }
+                });
+            }
+
+            editor.getTextField().addActionListener(e -> {
+                try {
+                    int tecleado = Integer.parseInt(editor.getTextField().getText().trim());
+                    String aviso = kioscoController.validarLimiteCantidadIngrediente(ing, tecleado);
+                    if (aviso != null) {
+                        mostrarAlertaTemporal(aviso, false);
+                        spinnerGramos.setValue(maxPermitido);
+                    }
+                } catch (NumberFormatException ignored) {
+                }
+            });
 
             spinnerGramos.addChangeListener(e -> {
                 int val = (Integer) spinnerGramos.getValue();
                 pesajesTemporales.put(ing.getIdIngrediente(), val);
+                actualizarEstadoBtnUp.run();
+                if (val >= maxPermitido) {
+                    String aviso = kioscoController.validarLimiteCantidadIngrediente(ing, val + 1);
+                    if (aviso != null) {
+                        mostrarAlertaTemporal(aviso, false);
+                    }
+                }
             });
 
             UITheme.RoundedButton btnAdd = new UITheme.RoundedButton(
@@ -341,20 +399,25 @@ public class P04BolBuilderPanel extends JPanel {
                     gramosActuales > 0 ? UITheme.RoundedButton.ButtonStyle.ACCENT_LIME : UITheme.RoundedButton.ButtonStyle.PRIMARY,
                     12
             );
-            btnAdd.setPreferredSize(new Dimension(74, 32));
-            btnAdd.setFont(UITheme.FONT_MICRO);
+            btnAdd.setPreferredSize(new Dimension(86, 32));
+            btnAdd.setFont(UITheme.FONT_SMALL_BOLD);
 
             btnAdd.addActionListener(e -> {
                 try {
                     int g = (Integer) spinnerGramos.getValue();
+                    String aviso = kioscoController.validarLimiteCantidadIngrediente(ing, g);
+                    if (aviso != null) {
+                        mostrarAlertaTemporal(aviso, true);
+                        return;
+                    }
                     pesajesTemporales.put(ing.getIdIngrediente(), g);
                     bolBuilderController.agregarOActualizarIngrediente(ing, g);
                     actualizarMetricasEnVivo();
                     cargarIngredientesCategoria();
                 } catch (IllegalStateException ex) {
-                    mostrarAlerta(ex.getMessage(), true);
+                    mostrarAlertaTemporal(ex.getMessage(), true);
                 } catch (IllegalArgumentException ex) {
-                    mostrarAlerta(ex.getMessage(), false);
+                    mostrarAlertaTemporal(ex.getMessage(), false);
                 }
             });
 
@@ -362,7 +425,8 @@ public class P04BolBuilderPanel extends JPanel {
             east.add(btnAdd);
         }
 
-        card.add(east, BorderLayout.EAST);
+        bottomStack.add(east, BorderLayout.SOUTH);
+        card.add(bottomStack, BorderLayout.SOUTH);
         return card;
     }
 
@@ -490,14 +554,39 @@ public class P04BolBuilderPanel extends JPanel {
         bandejaEnTuBol.repaint();
     }
 
+    private JButton buscarBotonSpinner(JSpinner spinner, String texto) {
+        for (Component c : spinner.getComponents()) {
+            if (c instanceof JButton btn && texto.equals(btn.getText())) {
+                return btn;
+            }
+        }
+        return null;
+    }
+
     private void mostrarAlerta(String mensaje, boolean esError) {
         if (bannerAlerta == null || lblMensajeAlerta == null) return;
-        lblMensajeAlerta.setText(mensaje);
+        if (timerAlerta != null && timerAlerta.isRunning()) {
+            timerAlerta.stop();
+        }
+        lblMensajeAlerta.setText("<html>" + mensaje + "</html>");
         bannerAlerta.setCustomBg(esError ? UITheme.getAlertErrBg() : UITheme.getAlertWarnBg());
         lblMensajeAlerta.setForeground(esError ? UITheme.getAlertErrFg() : UITheme.getAlertWarnFg());
         bannerAlerta.setVisible(true);
         revalidate();
         repaint();
+    }
+
+    private void mostrarAlertaTemporal(String mensaje, boolean esError) {
+        mostrarAlerta(mensaje, esError);
+        timerAlerta = new Timer(3000, e -> {
+            if (bannerAlerta != null && !bolBuilderController.superaUmbralVolumenElevado()) {
+                bannerAlerta.setVisible(false);
+                revalidate();
+                repaint();
+            }
+        });
+        timerAlerta.setRepeats(false);
+        timerAlerta.start();
     }
 
     private void confirmarBolAPedido() {
@@ -527,6 +616,7 @@ public class P04BolBuilderPanel extends JPanel {
         JProgressBar bar = new JProgressBar(0, 100);
         bar.setValue(0);
         bar.setPreferredSize(new Dimension(170, 8));
+        bar.setUI(new javax.swing.plaf.basic.BasicProgressBarUI());
         bar.setMaximumSize(new Dimension(180, 8));
         bar.setForeground(c);
         bar.setBackground(UITheme.getBgSurfaceAlt());

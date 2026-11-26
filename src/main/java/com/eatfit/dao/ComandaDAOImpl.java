@@ -238,7 +238,7 @@ public class ComandaDAOImpl implements ComandaDAO {
     public List<Comanda> findAll() {
         List<Comanda> lista = new ArrayList<>();
         String sql = "SELECT id_comanda, numero_mesa, fecha_hora, estado, precio_total " +
-                     "FROM comandas ORDER BY fecha_hora DESC";
+                     "FROM comandas WHERE oculto = 0 ORDER BY fecha_hora DESC";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
@@ -300,5 +300,115 @@ public class ComandaDAOImpl implements ComandaDAO {
             LOGGER.log(Level.SEVERE, "Error al buscar comanda por ID: " + idComanda, e);
         }
         return null;
+    }
+
+    @Override
+    public boolean ocultarComandasPorMesa(int numeroMesa) {
+        String sql = "UPDATE comandas SET oculto = 1 WHERE numero_mesa = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, numeroMesa);
+            ps.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Error al ocultar comandas de la mesa " + numeroMesa, e);
+            return false;
+        }
+    }
+
+    @Override
+    public Map<String, Object> obtenerResumenDiario() {
+        Map<String, Object> resumen = new HashMap<>();
+        double facturacionTotal = 0.0;
+        int totalComandas = 0;
+        String productoMasVendido = "Sin ventas hoy";
+
+        String sqlTotales = "SELECT COUNT(*) AS total_comandas, COALESCE(SUM(precio_total), 0) AS facturacion_total " +
+                            "FROM comandas WHERE DATE(fecha_hora) = CURDATE() AND estado <> 'CANCELADO'";
+
+        String sqlTopPlato = "SELECT pf.nombre, COALESCE(SUM(cpf.cantidad), 0) AS total_uds " +
+                             "FROM comanda_platos_fijos cpf " +
+                             "INNER JOIN comandas c ON cpf.id_comanda = c.id_comanda " +
+                             "INNER JOIN platos_fijos pf ON cpf.id_plato_fijo = pf.id_plato_fijo " +
+                             "WHERE DATE(c.fecha_hora) = CURDATE() AND c.estado <> 'CANCELADO' " +
+                             "GROUP BY pf.id_plato_fijo, pf.nombre " +
+                             "ORDER BY total_uds DESC LIMIT 1";
+
+        String sqlTotalBoles = "SELECT COUNT(*) AS total_boles " +
+                               "FROM boles_personalizados bp " +
+                               "INNER JOIN comandas c ON bp.id_comanda = c.id_comanda " +
+                               "WHERE DATE(c.fecha_hora) = CURDATE() AND c.estado <> 'CANCELADO'";
+
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            try (PreparedStatement ps = conn.prepareStatement(sqlTotales);
+                 ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    totalComandas = rs.getInt("total_comandas");
+                    facturacionTotal = rs.getDouble("facturacion_total");
+                }
+            }
+
+            String topPlatoNombre = null;
+            int topPlatoUds = 0;
+            try (PreparedStatement ps = conn.prepareStatement(sqlTopPlato);
+                 ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    topPlatoNombre = rs.getString("nombre");
+                    topPlatoUds = rs.getInt("total_uds");
+                }
+            }
+
+            int totalBoles = 0;
+            try (PreparedStatement ps = conn.prepareStatement(sqlTotalBoles);
+                 ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    totalBoles = rs.getInt("total_boles");
+                }
+            }
+
+            if (totalBoles > 0 || topPlatoUds > 0) {
+                if (totalBoles >= topPlatoUds) {
+                    productoMasVendido = "Bol Personalizado (" + totalBoles + ")";
+                } else {
+                    productoMasVendido = topPlatoNombre + " (" + topPlatoUds + ")";
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Error al calcular resumen diario de ventas", e);
+        }
+
+        double ticketMedio = (totalComandas > 0) ? (facturacionTotal / totalComandas) : 0.0;
+        resumen.put("facturacionTotal", facturacionTotal);
+        resumen.put("totalComandas", totalComandas);
+        resumen.put("ticketMedio", ticketMedio);
+        resumen.put("productoMasVendido", productoMasVendido);
+        return resumen;
+    }
+
+    @Override
+    public List<Comanda> listarComandasDeHoy() {
+        List<Comanda> lista = new ArrayList<>();
+        String sql = "SELECT id_comanda, numero_mesa, fecha_hora, estado, precio_total " +
+                     "FROM comandas WHERE DATE(fecha_hora) = CURDATE() ORDER BY fecha_hora DESC";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                Comanda c = new Comanda(
+                        rs.getInt("id_comanda"),
+                        rs.getInt("numero_mesa"),
+                        rs.getString("estado"),
+                        rs.getTimestamp("fecha_hora")
+                );
+                c.setPrecioTotalPersistido(rs.getDouble("precio_total"));
+                lista.add(c);
+            }
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Error al listar comandas de hoy", e);
+        }
+        return lista;
     }
 }

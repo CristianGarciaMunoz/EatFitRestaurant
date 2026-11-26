@@ -248,6 +248,35 @@ public class PlatoFijoDAOImpl implements PlatoFijoDAO {
         }
     }
 
+    @Override
+    public boolean deleteOrDeactivate(int idPlatoFijo) {
+        String sqlCheck = "SELECT COUNT(*) FROM comanda_platos_fijos WHERE id_plato_fijo = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement psCheck = conn.prepareStatement(sqlCheck)) {
+
+            psCheck.setInt(1, idPlatoFijo);
+            boolean tieneHistorial = false;
+            try (ResultSet rs = psCheck.executeQuery()) {
+                if (rs.next() && rs.getInt(1) > 0) {
+                    tieneHistorial = true;
+                }
+            }
+
+            if (tieneHistorial) {
+                return updateDisponibilidad(idPlatoFijo, false);
+            }
+
+            String sqlDelete = "DELETE FROM platos_fijos WHERE id_plato_fijo = ?";
+            try (PreparedStatement psDel = conn.prepareStatement(sqlDelete)) {
+                psDel.setInt(1, idPlatoFijo);
+                return psDel.executeUpdate() > 0;
+            }
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Error al eliminar o desactivar el plato fijo ID " + idPlatoFijo, e);
+            return false;
+        }
+    }
+
     private void cargarIngredientesBase(Connection conn, PlatoFijo plato) throws SQLException {
         String sql = "SELECT pfi.cantidad_g_base, i.id_ingrediente, i.nombre, i.categoria, " +
                      "i.calorias_100g, i.proteinas_100g, i.carbohidratos_100g, i.grasas_100g, " +

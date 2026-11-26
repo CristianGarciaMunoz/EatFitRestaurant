@@ -107,6 +107,7 @@ public class P05AsistenteIAPanel extends JPanel {
 
         txtEntrada = new JTextField();
         txtEntrada.setFont(UITheme.FONT_BODY);
+        UITheme.estilizarCampoTexto(txtEntrada);
         txtEntrada.setPreferredSize(new Dimension(500, 42));
         txtEntrada.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(UITheme.getBorderSubtle(), 1, true),

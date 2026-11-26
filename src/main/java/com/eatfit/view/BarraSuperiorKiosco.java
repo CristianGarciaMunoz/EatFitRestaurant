@@ -1,14 +1,24 @@
 package com.eatfit.view;
 
-import com.eatfit.controller.KioscoController;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridLayout;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+
+import com.eatfit.controller.KioscoController;
 
 /**
  * Barra superior persistente para la tablet kiosco en Modo Cliente.
  * Contiene el logotipo, navegación por pestañas, pill interactivo de mesa,
- * botón de cambio de tema Claro/Oscuro con icono vectorial y acceso a administración.
+ * botón de cambio de tema Claro/Oscuro con icono vectorial y acceso a
+ * administración.
  */
 public class BarraSuperiorKiosco extends JPanel {
 
@@ -19,6 +29,7 @@ public class BarraSuperiorKiosco extends JPanel {
     private UITheme.RoundedButton btnBol;
     private UITheme.RoundedButton btnIA;
     private UITheme.RoundedButton btnPedido;
+    private UITheme.RoundedButton btnMisPedidos;
     private UITheme.RoundedButton btnMesa;
     private UITheme.RoundedButton btnTema;
     private UITheme.RoundedButton btnAdmin;
@@ -67,18 +78,20 @@ public class BarraSuperiorKiosco extends JPanel {
         add(leftPanel, BorderLayout.WEST);
 
         // 2. Botones centrales de navegación (Pestañas)
-        JPanel centerPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 14));
+        JPanel centerPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 14));
         centerPanel.setOpaque(false);
 
         btnCarta = crearBotonTab("Carta Fija", "P03");
         btnBol = crearBotonTab("Crear mi Bol", "P04");
         btnIA = crearBotonTab("Asistente IA", "P05");
         btnPedido = crearBotonTab("Tu Pedido (0)", "P06");
+        btnMisPedidos = crearBotonTab("Mis Pedidos (0)", "P07");
 
         centerPanel.add(btnCarta);
         centerPanel.add(btnBol);
         centerPanel.add(btnIA);
         centerPanel.add(btnPedido);
+        centerPanel.add(btnMisPedidos);
         add(centerPanel, BorderLayout.CENTER);
 
         // 3. Acciones a la derecha: Mesa, Tema y Admin (con iconos vectoriales)
@@ -119,8 +132,8 @@ public class BarraSuperiorKiosco extends JPanel {
 
     private UITheme.RoundedButton crearBotonTab(String texto, String pantallaDestino) {
         UITheme.RoundedButton btn = new UITheme.RoundedButton(texto, UITheme.RoundedButton.ButtonStyle.SECONDARY, 18);
-        btn.setPreferredSize(new Dimension(135, 38));
-        btn.setFont(UITheme.FONT_BODY_BOLD);
+        btn.setPreferredSize(new Dimension(128, 38));
+        btn.setFont(UITheme.FONT_SMALL_BOLD);
         btn.addActionListener(e -> mainFrame.mostrarPantalla(pantallaDestino));
         return btn;
     }
@@ -136,26 +149,61 @@ public class BarraSuperiorKiosco extends JPanel {
                 if (num > 0 && num <= 99) {
                     kioscoController.setNumeroMesa(num);
                     actualizarEstado();
+                    mainFrame.mostrarPantalla(mainFrame.getPantallaActual());
                 } else {
-                    JOptionPane.showMessageDialog(this, "El número de mesa debe estar entre 1 y 99.", "Aviso", JOptionPane.WARNING_MESSAGE);
+                    JOptionPane.showMessageDialog(this, "El número de mesa debe estar entre 1 y 99.", "Aviso",
+                            JOptionPane.WARNING_MESSAGE);
                 }
             } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this, "Por favor, introduce un número válido.", "Error", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Por favor, introduce un número válido.", "Error",
+                        JOptionPane.ERROR_MESSAGE);
             }
         }
     }
 
     public void actualizarEstado() {
+        String actual = (mainFrame != null) ? mainFrame.getPantallaActual() : "";
+
+        if (btnCarta != null) {
+            btnCarta.setStyle("P03".equals(actual)
+                    ? UITheme.RoundedButton.ButtonStyle.TAB_ACTIVE
+                    : UITheme.RoundedButton.ButtonStyle.SECONDARY);
+        }
+        if (btnBol != null) {
+            btnBol.setStyle("P04".equals(actual)
+                    ? UITheme.RoundedButton.ButtonStyle.TAB_ACTIVE
+                    : UITheme.RoundedButton.ButtonStyle.SECONDARY);
+        }
+        if (btnIA != null) {
+            btnIA.setStyle("P05".equals(actual)
+                    ? UITheme.RoundedButton.ButtonStyle.TAB_ACTIVE
+                    : UITheme.RoundedButton.ButtonStyle.SECONDARY);
+        }
         if (btnMesa != null) {
             btnMesa.setText("Mesa " + String.format("%02d", kioscoController.getNumeroMesa()));
         }
         if (btnPedido != null) {
             int totalItems = kioscoController.getCantidadTotalItems();
             btnPedido.setText("Tu Pedido (" + totalItems + ")");
-            if (totalItems > 0) {
+            if ("P06".equals(actual)) {
+                btnPedido.setStyle(UITheme.RoundedButton.ButtonStyle.TAB_ACTIVE);
+            } else if (totalItems > 0) {
                 btnPedido.setStyle(UITheme.RoundedButton.ButtonStyle.ACCENT_LIME);
             } else {
                 btnPedido.setStyle(UITheme.RoundedButton.ButtonStyle.SECONDARY);
+            }
+        }
+        if (btnMisPedidos != null) {
+            int numEnviados = (kioscoController.getComandasEnviadasMesa() != null)
+                    ? kioscoController.getComandasEnviadasMesa().size()
+                    : 0;
+            btnMisPedidos.setText("Mis Pedidos (" + numEnviados + ")");
+            if ("P07".equals(actual)) {
+                btnMisPedidos.setStyle(UITheme.RoundedButton.ButtonStyle.TAB_ACTIVE);
+            } else if (numEnviados > 0) {
+                btnMisPedidos.setStyle(UITheme.RoundedButton.ButtonStyle.OUTLINE);
+            } else {
+                btnMisPedidos.setStyle(UITheme.RoundedButton.ButtonStyle.SECONDARY);
             }
         }
         if (btnTema != null) {

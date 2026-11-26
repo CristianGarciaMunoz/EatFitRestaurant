@@ -10,6 +10,7 @@ import com.eatfit.model.LineaBol;
 import com.eatfit.model.PlatoFijo;
 
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -122,5 +123,20 @@ public class ComandaService {
             return false;
         }
         return comandaDAO.updateEstado(idComanda, nuevoEstado.trim());
+    }
+
+    public boolean ocultarComandasPorMesa(int numeroMesa) {
+        if (numeroMesa <= 0) {
+            return false;
+        }
+        return comandaDAO.ocultarComandasPorMesa(numeroMesa);
+    }
+
+    public Map<String, Object> obtenerResumenDiario() {
+        return comandaDAO.obtenerResumenDiario();
+    }
+
+    public List<Comanda> obtenerComandasDeHoy() {
+        return comandaDAO.listarComandasDeHoy();
     }
 }

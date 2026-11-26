@@ -156,6 +156,16 @@ public class CatalogoService {
         return platoFijoDAO.updateDisponibilidad(idPlatoFijo, disponible);
     }
 
+    /**
+     * Elimina un plato fijo si no tiene pedidos históricos, o lo desactiva (disponible = FALSE).
+     */
+    public boolean eliminarODesactivarPlatoFijo(int idPlatoFijo) {
+        if (idPlatoFijo <= 0) {
+            throw new IllegalArgumentException("Identificador de plato fijo no válido.");
+        }
+        return platoFijoDAO.deleteOrDeactivate(idPlatoFijo);
+    }
+
     private void validarDatosIngrediente(Ingrediente ing) {
         if (ing == null) {
             throw new IllegalArgumentException("El ingrediente no puede ser nulo.");

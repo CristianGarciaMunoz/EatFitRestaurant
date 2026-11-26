@@ -481,6 +481,7 @@ public class P06ResumenComandaPanel extends JPanel {
 
     public void refrescarTema() {
         initUI();
+        cargarContenidoComanda();
     }
 
     @Override

@@ -1,13 +1,31 @@
 package com.eatfit.view;
 
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridBagLayout;
+import java.awt.GridLayout;
+
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.Timer;
+
 import com.eatfit.controller.AdminController;
 
-import javax.swing.*;
-import java.awt.*;
-
 /**
- * Pantalla de inicio de sesión administrativo con teclado táctil numérico (P08 / CU-06, RNF-05, CL-13).
- * Incluye visualización de PIN enmascarado y temporizador visual de bloqueo tras 3 intentos fallidos.
+ * Pantalla de inicio de sesión administrativo con teclado táctil numérico (P08
+ * / CU-06, RNF-05, CL-13).
+ * Incluye visualización de PIN enmascarado y temporizador visual de bloqueo
+ * tras 3 intentos fallidos.
  */
 public class P08AdminLoginPanel extends JPanel {
 
@@ -79,7 +97,8 @@ public class P08AdminLoginPanel extends JPanel {
 
         sidebar.add(Box.createVerticalStrut(10));
 
-        JLabel lblDescSide = new JLabel("<html>Acceso restringido para el control de inventario, stock en almacén, edición de platos fijos y supervisión de comandas en cocina (RN-07).</html>");
+        JLabel lblDescSide = new JLabel(
+                "<html>Acceso restringido para el control de inventario, stock en almacén, edición de platos fijos y supervisión de comandas en cocina (RN-07).</html>");
         lblDescSide.setFont(UITheme.FONT_SMALL);
         lblDescSide.setForeground(new Color(255, 255, 255, 200));
         lblDescSide.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -88,7 +107,8 @@ public class P08AdminLoginPanel extends JPanel {
         sidebar.add(Box.createVerticalGlue());
 
         // Botón Volver al modo mesa
-        UITheme.RoundedButton btnVolver = new UITheme.RoundedButton("← Volver al modo mesa", UITheme.RoundedButton.ButtonStyle.SECONDARY, 18);
+        UITheme.RoundedButton btnVolver = new UITheme.RoundedButton("← Volver al modo mesa",
+                UITheme.RoundedButton.ButtonStyle.SECONDARY, 18);
         btnVolver.setAlignmentX(Component.LEFT_ALIGNMENT);
         btnVolver.setPreferredSize(new Dimension(260, 46));
         btnVolver.setMaximumSize(new Dimension(270, 46));
@@ -120,8 +140,9 @@ public class P08AdminLoginPanel extends JPanel {
 
         cardKeypad.add(Box.createVerticalStrut(6));
 
-        cmbUsuario = new JComboBox<>(new String[]{"admin"});
+        cmbUsuario = new JComboBox<>(new String[] { "admin" });
         cmbUsuario.setFont(UITheme.FONT_BODY_BOLD);
+        UITheme.estilizarCombo(cmbUsuario);
         cmbUsuario.setPreferredSize(new Dimension(280, 38));
         cmbUsuario.setMaximumSize(new Dimension(280, 38));
         cmbUsuario.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -177,7 +198,8 @@ public class P08AdminLoginPanel extends JPanel {
         for (String t : teclas) {
             UITheme.RoundedButton btnTecla;
             if ("ENTRAR".equals(t)) {
-                btnTecla = new UITheme.RoundedButton(UITheme.createCheckIcon(18, Color.WHITE), UITheme.RoundedButton.ButtonStyle.PRIMARY, 14);
+                btnTecla = new UITheme.RoundedButton(UITheme.createCheckIcon(18, Color.WHITE),
+                        UITheme.RoundedButton.ButtonStyle.PRIMARY, 14);
             } else if ("C".equals(t)) {
                 btnTecla = new UITheme.RoundedButton(t, UITheme.RoundedButton.ButtonStyle.SECONDARY, 14);
                 btnTecla.setFont(new Font("Segoe UI", Font.BOLD, 18));

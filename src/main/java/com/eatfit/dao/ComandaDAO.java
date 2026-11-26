@@ -2,6 +2,7 @@ package com.eatfit.dao;
 
 import com.eatfit.model.Comanda;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Contrato de acceso a datos para la entidad {@link Comanda}.
@@ -46,4 +47,28 @@ public interface ComandaDAO {
      * @return Objeto Comanda o {@code null} si no existe
      */
     Comanda findById(int idComanda);
+
+    /**
+     * Realiza el borrado lógico (oculto = 1) de todas las comandas de una mesa al cerrar su sesión.
+     *
+     * @param numeroMesa Número de mesa cuya sesión se cierra
+     * @return {@code true} si la actualización se ejecutó correctamente
+     */
+    boolean ocultarComandasPorMesa(int numeroMesa);
+
+    /**
+     * Obtiene las métricas agregadas de ventas del día actual (CURDATE()),
+     * incluyendo comandas activas y cerradas (oculto = 0 y oculto = 1).
+     *
+     * @return Mapa con facturacionTotal, totalComandas, ticketMedio y productoMasVendido
+     */
+    Map<String, Object> obtenerResumenDiario();
+
+    /**
+     * Lista todas las comandas registradas en la fecha actual (CURDATE()),
+     * incluyendo activas y cerradas, ordenadas de más reciente a más antigua.
+     *
+     * @return Lista de comandas de hoy
+     */
+    List<Comanda> listarComandasDeHoy();
 }

@@ -272,6 +272,7 @@ public class P02MenuPrincipalPanel extends JPanel {
     }
 
     public void refrescarTema() {
+        initUI();
         actualizarResumenMesa();
     }
 

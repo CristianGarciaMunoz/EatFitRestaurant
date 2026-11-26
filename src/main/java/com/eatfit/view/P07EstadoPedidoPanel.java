@@ -1,26 +1,30 @@
 package com.eatfit.view;
 
 import com.eatfit.controller.KioscoController;
+import com.eatfit.model.BolPersonalizado;
 import com.eatfit.model.Comanda;
+import com.eatfit.model.LineaBol;
+import com.eatfit.model.PlatoFijo;
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.List;
 
 /**
- * Pantalla de Estado del Pedido y Notificación de Cocina (P07 / RN-10).
- * Muestra el éxito del envío a cocina, stepper visual de preparación (iniciando en PENDIENTE),
- * desglose de importe de comanda y acumulado de la mesa, y opciones para seguir pidiendo o finalizar la estancia.
+ * Pantalla de Seguimiento de Pedidos de la Mesa y Cuenta Acumulada (P07 / RN-10).
+ * Muestra todas las comandas enviadas a cocina durante la sesión de la mesa con su estado real en BD
+ * (PENDIENTE -> EN_PREPARACION -> SERVIDO), desglose de ítems, cuenta acumulada y acciones de mesa.
  */
 public class P07EstadoPedidoPanel extends JPanel {
 
     private final MainFrame mainFrame;
     private final KioscoController kioscoController;
 
-    private JLabel lblComandaId;
-    private JLabel lblMesa;
-    private JLabel lblTotalPedido;
+    private JPanel listaComandasPanel;
+    private JPanel resumenCuentaPanel;
+    private JLabel lblMesaCabecera;
     private JLabel lblTotalAcumuladoMesa;
-    private JLabel lblEstadoActual;
+    private JLabel lblCantidadRondas;
 
     public P07EstadoPedidoPanel(MainFrame mainFrame, KioscoController kioscoController) {
         this.mainFrame = mainFrame;
@@ -34,188 +38,362 @@ public class P07EstadoPedidoPanel extends JPanel {
 
     private void initUI() {
         removeAll();
-        setBorder(BorderFactory.createEmptyBorder(24, 36, 24, 36));
+        setBorder(BorderFactory.createEmptyBorder(20, 32, 20, 32));
 
-        JPanel split = new JPanel(new GridLayout(1, 2, 28, 0));
+        JPanel split = new JPanel(new BorderLayout(24, 0));
         split.setOpaque(false);
 
         // ==========================================
-        // 1. Tarjeta Hero Izquierda (Éxito y Stepper)
+        // 1. Panel Izquierdo: Lista de todas las comandas enviadas
         // ==========================================
-        UITheme.RoundedPanel cardHero = new UITheme.RoundedPanel(24, UITheme.getBgSurface());
-        cardHero.setLayout(new BoxLayout(cardHero, BoxLayout.Y_AXIS));
-        cardHero.setBorder(BorderFactory.createEmptyBorder(36, 36, 32, 36));
+        UITheme.RoundedPanel cardLeft = new UITheme.RoundedPanel(22, UITheme.getBgSurface());
+        cardLeft.setLayout(new BorderLayout(0, 14));
+        cardLeft.setBorder(BorderFactory.createEmptyBorder(24, 26, 24, 26));
 
-        // Icono de Check en Círculo Verde Vectorial
-        JPanel iconRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        iconRow.setOpaque(false);
-        iconRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JPanel leftHeader = new JPanel(new BorderLayout(12, 0));
+        leftHeader.setOpaque(false);
 
-        JPanel checkCircle = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(UITheme.getAlertOkBg());
-                g2.fillOval(0, 0, 52, 52);
+        JPanel titleBox = new JPanel();
+        titleBox.setLayout(new BoxLayout(titleBox, BoxLayout.Y_AXIS));
+        titleBox.setOpaque(false);
 
-                Icon checkIcon = UITheme.createCheckIcon(26, UITheme.getAlertOkFg());
-                checkIcon.paintIcon(this, g2, 13, 13);
-                g2.dispose();
-            }
-        };
-        checkCircle.setPreferredSize(new Dimension(52, 52));
-        checkCircle.setOpaque(false);
-        iconRow.add(checkCircle);
+        JLabel lblTitIzq = new JLabel("Mis Pedidos en Cocina");
+        lblTitIzq.setFont(UITheme.FONT_TITLE_LG);
+        lblTitIzq.setForeground(UITheme.getTextPrimary());
+        titleBox.add(lblTitIzq);
 
-        JLabel lblTagExito = new JLabel("  ¡PEDIDO CONFIRMADO!");
-        lblTagExito.setFont(UITheme.FONT_TITLE_MD);
-        lblTagExito.setForeground(UITheme.getAlertOkFg());
-        iconRow.add(lblTagExito);
-        cardHero.add(iconRow);
+        JLabel lblSubIzq = new JLabel("Seguimiento en tiempo real de todas las rondas enviadas desde esta mesa.");
+        lblSubIzq.setFont(UITheme.FONT_SMALL);
+        lblSubIzq.setForeground(UITheme.getTextSecondary());
+        titleBox.add(lblSubIzq);
+        leftHeader.add(titleBox, BorderLayout.WEST);
 
-        cardHero.add(Box.createVerticalStrut(20));
+        UITheme.RoundedButton btnActualizar = new UITheme.RoundedButton(
+                "Actualizar estados",
+                UITheme.createRefreshIcon(14, UITheme.getTextPrimary()),
+                UITheme.RoundedButton.ButtonStyle.SECONDARY,
+                14);
+        btnActualizar.setPreferredSize(new Dimension(170, 38));
+        btnActualizar.setFont(UITheme.FONT_SMALL_BOLD);
+        btnActualizar.addActionListener(e -> iniciarPantallaEstado());
+        leftHeader.add(btnActualizar, BorderLayout.EAST);
 
-        JLabel lblTitHero = new JLabel("¡Tu comanda ya está en cocina!");
-        lblTitHero.setFont(new Font("Segoe UI", Font.BOLD, 26));
-        lblTitHero.setForeground(UITheme.getTextPrimary());
-        lblTitHero.setAlignmentX(Component.LEFT_ALIGNMENT);
-        cardHero.add(lblTitHero);
+        cardLeft.add(leftHeader, BorderLayout.NORTH);
 
-        cardHero.add(Box.createVerticalStrut(10));
+        listaComandasPanel = new JPanel();
+        listaComandasPanel.setLayout(new BoxLayout(listaComandasPanel, BoxLayout.Y_AXIS));
+        listaComandasPanel.setOpaque(false);
 
-        JLabel lblDescHero = new JLabel("<html>El equipo de cocina ha recibido tu pedido y los ingredientes ya se han descontado de almacén de forma atómica.</html>");
-        lblDescHero.setFont(UITheme.FONT_BODY);
-        lblDescHero.setForeground(UITheme.getTextSecondary());
-        lblDescHero.setAlignmentX(Component.LEFT_ALIGNMENT);
-        cardHero.add(lblDescHero);
+        JPanel wrapperLista = new JPanel(new BorderLayout());
+        wrapperLista.setOpaque(false);
+        wrapperLista.add(listaComandasPanel, BorderLayout.NORTH);
 
-        cardHero.add(Box.createVerticalStrut(24));
+        JScrollPane scrollComandas = new JScrollPane(wrapperLista);
+        scrollComandas.setOpaque(false);
+        scrollComandas.getViewport().setOpaque(false);
+        scrollComandas.setBorder(null);
+        scrollComandas.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollComandas.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
+        scrollComandas.getVerticalScrollBar().setUnitIncrement(16);
 
-        // Stepper visual de estados (Recibido [Activo] -> En preparación -> Servido)
-        JPanel stepperPanel = crearStepperVisual();
-        stepperPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        cardHero.add(stepperPanel);
-
-        cardHero.add(Box.createVerticalGlue());
-
-        // Tarjeta informativa de estancia de mesa
-        UITheme.RoundedPanel cardEstancia = new UITheme.RoundedPanel(16, UITheme.getBgSageSoft());
-        cardEstancia.setLayout(new BorderLayout(14, 0));
-        cardEstancia.setBorder(BorderFactory.createEmptyBorder(14, 18, 14, 18));
-        cardEstancia.setAlignmentX(Component.LEFT_ALIGNMENT);
-        cardEstancia.setMaximumSize(new Dimension(540, 72));
-
-        JLabel iconEstancia = new JLabel();
-        iconEstancia.setIcon(UITheme.createBowlIcon(28, UITheme.getBrandPrimary()));
-        cardEstancia.add(iconEstancia, BorderLayout.WEST);
-
-        JLabel lblEstanciaDesc = new JLabel("<html><b>Sesión de mesa activa:</b> Puedes seguir pidiendo más rondas de boles o platos en cualquier momento desde esta misma pantalla o pagar al terminar.</html>");
-        lblEstanciaDesc.setFont(UITheme.FONT_MICRO);
-        lblEstanciaDesc.setForeground(UITheme.getTextPrimary());
-        cardEstancia.add(lblEstanciaDesc, BorderLayout.CENTER);
-
-        cardHero.add(cardEstancia);
-        split.add(cardHero);
+        cardLeft.add(scrollComandas, BorderLayout.CENTER);
+        split.add(cardLeft, BorderLayout.CENTER);
 
         // ==========================================
-        // 2. Tarjeta Derecha (Resumen y Botones de acción)
+        // 2. Panel Derecho: Cuenta Acumulada de la Mesa
         // ==========================================
-        UITheme.RoundedPanel cardRight = new UITheme.RoundedPanel(24, UITheme.getBgSurface());
+        UITheme.RoundedPanel cardRight = new UITheme.RoundedPanel(22, UITheme.getBgSurface());
         cardRight.setLayout(new BoxLayout(cardRight, BoxLayout.Y_AXIS));
-        cardRight.setBorder(BorderFactory.createEmptyBorder(36, 36, 32, 36));
+        cardRight.setBorder(BorderFactory.createEmptyBorder(26, 26, 24, 26));
+        cardRight.setPreferredSize(new Dimension(410, 0));
 
-        JLabel lblTitDer = new JLabel("Detalles del Servicio");
+        JLabel lblTitDer = new JLabel("Cuenta Acumulada de la Mesa");
         lblTitDer.setFont(UITheme.FONT_TITLE_MD);
         lblTitDer.setForeground(UITheme.getTextPrimary());
         lblTitDer.setAlignmentX(Component.LEFT_ALIGNMENT);
         cardRight.add(lblTitDer);
 
-        cardRight.add(Box.createVerticalStrut(20));
-
-        lblComandaId = crearFilaResumen(cardRight, "Número de comanda", "#---");
         cardRight.add(Box.createVerticalStrut(14));
-        lblMesa = crearFilaResumen(cardRight, "Mesa asignada", "Mesa 01");
-        cardRight.add(Box.createVerticalStrut(14));
-        lblTotalPedido = crearFilaResumen(cardRight, "Importe de esta comanda", "0.00 €");
-        cardRight.add(Box.createVerticalStrut(14));
-        lblTotalAcumuladoMesa = crearFilaResumen(cardRight, "Total acumulado mesa (a pagar)", "0.00 €");
-        cardRight.add(Box.createVerticalStrut(14));
-        lblEstadoActual = crearFilaResumen(cardRight, "Estado en cocina", "PENDIENTE");
 
-        cardRight.add(Box.createVerticalStrut(24));
+        lblMesaCabecera = crearFilaResumen(cardRight, "Mesa asignada", "Mesa 01");
+        cardRight.add(Box.createVerticalStrut(8));
+        lblCantidadRondas = crearFilaResumen(cardRight, "Comandas enviadas", "0");
 
-        // Mensaje de permanencia
-        UITheme.RoundedPanel avisoPermanencia = new UITheme.RoundedPanel(14, UITheme.getBgSurfaceAlt());
-        avisoPermanencia.setLayout(new BorderLayout());
-        avisoPermanencia.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
-        avisoPermanencia.setMaximumSize(new Dimension(460, 68));
-        avisoPermanencia.setAlignmentX(Component.LEFT_ALIGNMENT);
+        cardRight.add(Box.createVerticalStrut(14));
 
-        JLabel lblPerm = new JLabel("<html>Por favor, toma asiento en tu mesa. El personal del restaurante te servirá los platos en cuanto estén listos.</html>");
-        lblPerm.setFont(UITheme.FONT_SMALL);
-        lblPerm.setForeground(UITheme.getTextSecondary());
-        avisoPermanencia.add(lblPerm, BorderLayout.CENTER);
-        cardRight.add(avisoPermanencia);
+        // Desglose compacto de comandas enviadas
+        resumenCuentaPanel = new JPanel();
+        resumenCuentaPanel.setLayout(new BoxLayout(resumenCuentaPanel, BoxLayout.Y_AXIS));
+        resumenCuentaPanel.setOpaque(false);
+
+        JPanel wrapperResumen = new JPanel(new BorderLayout());
+        wrapperResumen.setOpaque(false);
+        wrapperResumen.add(resumenCuentaPanel, BorderLayout.NORTH);
+
+        JScrollPane scrollResumen = new JScrollPane(wrapperResumen);
+        scrollResumen.setOpaque(false);
+        scrollResumen.getViewport().setOpaque(false);
+        scrollResumen.setBorder(BorderFactory.createMatteBorder(1, 0, 1, 0, UITheme.getBorderSubtle()));
+        scrollResumen.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollResumen.setAlignmentX(Component.LEFT_ALIGNMENT);
+        scrollResumen.setMaximumSize(new Dimension(360, 210));
+        scrollResumen.setPreferredSize(new Dimension(360, 180));
+        cardRight.add(scrollResumen);
+
+        cardRight.add(Box.createVerticalStrut(16));
+
+        // Total acumulado destacado
+        UITheme.RoundedPanel totalBox = new UITheme.RoundedPanel(14, UITheme.getBgSageSoft());
+        totalBox.setLayout(new BorderLayout(8, 0));
+        totalBox.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
+        totalBox.setAlignmentX(Component.LEFT_ALIGNMENT);
+        totalBox.setMaximumSize(new Dimension(360, 62));
+
+        JLabel lblTotalTexto = new JLabel("<html><b>Total acumulado</b><br><span style='font-size:10px;'>A pagar en mostrador</span></html>");
+        lblTotalTexto.setFont(UITheme.FONT_SMALL);
+        lblTotalTexto.setForeground(UITheme.getTextPrimary());
+
+        lblTotalAcumuladoMesa = new JLabel("0.00 €");
+        lblTotalAcumuladoMesa.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        lblTotalAcumuladoMesa.setForeground(UITheme.getBrandPrimary());
+
+        totalBox.add(lblTotalTexto, BorderLayout.WEST);
+        totalBox.add(lblTotalAcumuladoMesa, BorderLayout.EAST);
+        cardRight.add(totalBox);
 
         cardRight.add(Box.createVerticalGlue());
 
-        // Botones de acción de la mesa: Seguir en la mesa vs Finalizar e ir a pagar en mostrador
+        // Botones de acción
         JPanel btnColumn = new JPanel();
         btnColumn.setLayout(new BoxLayout(btnColumn, BoxLayout.Y_AXIS));
         btnColumn.setOpaque(false);
-        btnColumn.setMaximumSize(new Dimension(460, 105));
+        btnColumn.setMaximumSize(new Dimension(360, 108));
         btnColumn.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        UITheme.RoundedButton btnSeguir = new UITheme.RoundedButton("Seguir en la mesa / Pedir más  →", UITheme.RoundedButton.ButtonStyle.SECONDARY, 16);
-        btnSeguir.setPreferredSize(new Dimension(450, 46));
-        btnSeguir.setMaximumSize(new Dimension(460, 46));
-        btnSeguir.setAlignmentX(Component.CENTER_ALIGNMENT);
-        btnSeguir.addActionListener(e -> mainFrame.mostrarPantalla("P02"));
-        btnColumn.add(btnSeguir);
+        UITheme.RoundedButton btnPedirMas = new UITheme.RoundedButton("Pedir algo más (Volver al menú)", UITheme.RoundedButton.ButtonStyle.SECONDARY, 16);
+        btnPedirMas.setPreferredSize(new Dimension(358, 46));
+        btnPedirMas.setMaximumSize(new Dimension(360, 46));
+        btnPedirMas.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btnPedirMas.addActionListener(e -> mainFrame.mostrarPantalla("P02"));
+        btnColumn.add(btnPedirMas);
 
         btnColumn.add(Box.createVerticalStrut(10));
 
         UITheme.RoundedButton btnFinalizar = new UITheme.RoundedButton("Finalizar comida e ir a pagar en mostrador", UITheme.RoundedButton.ButtonStyle.PRIMARY, 16);
-        btnFinalizar.setPreferredSize(new Dimension(450, 46));
-        btnFinalizar.setMaximumSize(new Dimension(460, 46));
+        btnFinalizar.setPreferredSize(new Dimension(358, 46));
+        btnFinalizar.setMaximumSize(new Dimension(360, 46));
         btnFinalizar.setAlignmentX(Component.CENTER_ALIGNMENT);
         btnFinalizar.addActionListener(e -> confirmarFinalizarMesa());
         btnColumn.add(btnFinalizar);
 
         cardRight.add(btnColumn);
-        split.add(cardRight);
+        split.add(cardRight, BorderLayout.EAST);
 
         add(split, BorderLayout.CENTER);
     }
 
-    private JPanel crearStepperVisual() {
-        JPanel p = new JPanel(new GridLayout(1, 3, 10, 0));
-        p.setOpaque(false);
-        p.setMaximumSize(new Dimension(540, 52));
+    public void iniciarPantallaEstado() {
+        List<Comanda> comandas = kioscoController.obtenerComandasMesaActualizadas();
 
-        // Recibido activo en verde; los pasos posteriores inactivos al entrar la comanda
-        p.add(crearPasoStepper("1. Recibido", true));
-        p.add(crearPasoStepper("2. En preparación", false));
-        p.add(crearPasoStepper("3. Servido", false));
+        if (lblMesaCabecera != null) {
+            lblMesaCabecera.setText("Mesa " + String.format("%02d", kioscoController.getNumeroMesa()));
+        }
+        if (lblCantidadRondas != null) {
+            lblCantidadRondas.setText(String.valueOf(comandas.size()));
+        }
+        if (lblTotalAcumuladoMesa != null) {
+            lblTotalAcumuladoMesa.setText(String.format("%.2f €", kioscoController.getTotalAcumuladoMesa()));
+        }
+
+        if (listaComandasPanel != null) {
+            listaComandasPanel.removeAll();
+            if (comandas.isEmpty()) {
+                listaComandasPanel.add(crearEstadoVacio());
+            } else {
+                for (int i = comandas.size() - 1; i >= 0; i--) {
+                    listaComandasPanel.add(crearTarjetaComanda(comandas.get(i)));
+                    if (i > 0) {
+                        listaComandasPanel.add(Box.createVerticalStrut(12));
+                    }
+                }
+            }
+            listaComandasPanel.revalidate();
+            listaComandasPanel.repaint();
+        }
+
+        if (resumenCuentaPanel != null) {
+            resumenCuentaPanel.removeAll();
+            if (comandas.isEmpty()) {
+                JLabel lblVacio = new JLabel("Aún no has enviado comandas a cocina.");
+                lblVacio.setFont(UITheme.FONT_SMALL);
+                lblVacio.setForeground(UITheme.getTextMuted());
+                lblVacio.setBorder(BorderFactory.createEmptyBorder(12, 0, 12, 0));
+                resumenCuentaPanel.add(lblVacio);
+            } else {
+                for (Comanda c : comandas) {
+                    JPanel fila = new JPanel(new BorderLayout(8, 0));
+                    fila.setOpaque(false);
+                    fila.setBorder(BorderFactory.createEmptyBorder(6, 2, 6, 2));
+
+                    JLabel lblId = new JLabel("Comanda #" + c.getIdComanda() + " (" + formatearEstadoCorto(c.getEstado()) + ")");
+                    lblId.setFont(UITheme.FONT_SMALL);
+                    lblId.setForeground(UITheme.getTextSecondary());
+
+                    JLabel lblImp = new JLabel(String.format("%.2f €", c.calcularPrecioTotalComanda()));
+                    lblImp.setFont(UITheme.FONT_SMALL_BOLD);
+                    lblImp.setForeground(UITheme.getTextPrimary());
+
+                    fila.add(lblId, BorderLayout.WEST);
+                    fila.add(lblImp, BorderLayout.EAST);
+                    resumenCuentaPanel.add(fila);
+                }
+            }
+            resumenCuentaPanel.revalidate();
+            resumenCuentaPanel.repaint();
+        }
+    }
+
+    private JPanel crearEstadoVacio() {
+        UITheme.RoundedPanel empty = new UITheme.RoundedPanel(16, UITheme.getBgSurfaceAlt());
+        empty.setLayout(new BoxLayout(empty, BoxLayout.Y_AXIS));
+        empty.setBorder(BorderFactory.createEmptyBorder(28, 24, 28, 24));
+        empty.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblIcon = new JLabel(UITheme.crearIconoBolSaludable(48));
+        lblIcon.setAlignmentX(Component.CENTER_ALIGNMENT);
+        empty.add(lblIcon);
+
+        empty.add(Box.createVerticalStrut(12));
+
+        JLabel lblMsg = new JLabel("Todavía no hay pedidos enviados a cocina en esta mesa.");
+        lblMsg.setFont(UITheme.FONT_BODY_BOLD);
+        lblMsg.setForeground(UITheme.getTextPrimary());
+        lblMsg.setAlignmentX(Component.CENTER_ALIGNMENT);
+        empty.add(lblMsg);
+
+        empty.add(Box.createVerticalStrut(6));
+
+        JLabel lblHint = new JLabel("Añade platos o crea tu bol personalizado y confírmalo en 'Tu Pedido'.");
+        lblHint.setFont(UITheme.FONT_SMALL);
+        lblHint.setForeground(UITheme.getTextSecondary());
+        lblHint.setAlignmentX(Component.CENTER_ALIGNMENT);
+        empty.add(lblHint);
+
+        return empty;
+    }
+
+    private JPanel crearTarjetaComanda(Comanda c) {
+        UITheme.RoundedPanel card = new UITheme.RoundedPanel(16, UITheme.getBgSurfaceAlt());
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
+        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        // Cabecera: Comanda #ID a la izq, Importe a la der
+        JPanel topRow = new JPanel(new BorderLayout(8, 0));
+        topRow.setOpaque(false);
+        topRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblId = new JLabel("Comanda #" + c.getIdComanda() + "  ·  Mesa " + String.format("%02d", c.getNumeroMesa()));
+        lblId.setFont(UITheme.FONT_TITLE_MD);
+        lblId.setForeground(UITheme.getTextPrimary());
+
+        JLabel lblImp = new JLabel(String.format("%.2f €", c.calcularPrecioTotalComanda()));
+        lblImp.setFont(new Font("Segoe UI", Font.BOLD, 18));
+        lblImp.setForeground(UITheme.getBrandPrimary());
+
+        topRow.add(lblId, BorderLayout.WEST);
+        topRow.add(lblImp, BorderLayout.EAST);
+        card.add(topRow);
+
+        card.add(Box.createVerticalStrut(8));
+
+        // Listado de platos/boles incluidos
+        StringBuilder itemsHtml = new StringBuilder("<html>");
+        if (c.getPlatosFijos() != null) {
+            for (PlatoFijo p : c.getPlatosFijos()) {
+                itemsHtml.append("• ").append(p.getNombre()).append("<br>");
+            }
+        }
+        if (c.getBoles() != null) {
+            int idx = 1;
+            for (BolPersonalizado b : c.getBoles()) {
+                int numIng = (b.getLineasIngredientes() != null) ? b.getLineasIngredientes().size() : 0;
+                int pesoTotal = 0;
+                if (b.getLineasIngredientes() != null) {
+                    for (LineaBol lb : b.getLineasIngredientes()) {
+                        pesoTotal += lb.getCantidadGramos();
+                    }
+                }
+                itemsHtml.append("• Bol Personalizado #").append(idx++)
+                        .append(" (").append(numIng).append(" ingr., ")
+                        .append(pesoTotal).append("g)<br>");
+            }
+        }
+        itemsHtml.append("</html>");
+
+        JLabel lblItems = new JLabel(itemsHtml.toString());
+        lblItems.setFont(UITheme.FONT_SMALL);
+        lblItems.setForeground(UITheme.getTextSecondary());
+        lblItems.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.add(lblItems);
+
+        card.add(Box.createVerticalStrut(12));
+
+        // Stepper visual de 3 pasos sincronizado con el estado real en BD
+        JPanel stepper = crearStepperVisual(c.getEstado());
+        stepper.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.add(stepper);
+
+        return card;
+    }
+
+    private JPanel crearStepperVisual(String estado) {
+        JPanel p = new JPanel(new GridLayout(1, 3, 8, 0));
+        p.setOpaque(false);
+        p.setMaximumSize(new Dimension(720, 40));
+
+        String est = (estado != null) ? estado.toUpperCase() : "PENDIENTE";
+        boolean paso1 = true;
+        boolean paso2 = "EN_PREPARACION".equals(est) || "SERVIDO".equals(est);
+        boolean paso3 = "SERVIDO".equals(est);
+
+        p.add(crearPasoStepper("1. Pendiente", paso1, "PENDIENTE".equals(est)));
+        p.add(crearPasoStepper("2. En preparación", paso2, "EN_PREPARACION".equals(est)));
+        p.add(crearPasoStepper("3. Servido", paso3, "SERVIDO".equals(est)));
         return p;
     }
 
-    private JPanel crearPasoStepper(String texto, boolean activo) {
-        UITheme.RoundedPanel p = new UITheme.RoundedPanel(12, activo ? UITheme.getBgSageSoft() : UITheme.getBgSurfaceAlt());
-        p.setLayout(new FlowLayout(FlowLayout.CENTER, 6, 8));
+    private JPanel crearPasoStepper(String texto, boolean completadoOActivo, boolean esActual) {
+        Color bg = esActual
+                ? UITheme.getBrandPrimary()
+                : (completadoOActivo ? UITheme.getBgSageSoft() : UITheme.getBgSurface());
+        Color fg = esActual
+                ? Color.WHITE
+                : (completadoOActivo ? UITheme.getBrandPrimary() : UITheme.getTextMuted());
+
+        UITheme.RoundedPanel p = new UITheme.RoundedPanel(10, bg);
+        p.setLayout(new FlowLayout(FlowLayout.CENTER, 6, 7));
         JLabel l = new JLabel(texto);
         l.setFont(UITheme.FONT_SMALL_BOLD);
-        l.setForeground(activo ? UITheme.getBrandPrimary() : UITheme.getTextMuted());
+        l.setForeground(fg);
         p.add(l);
         return p;
+    }
+
+    private String formatearEstadoCorto(String estado) {
+        if (estado == null) return "Pendiente";
+        return switch (estado.toUpperCase()) {
+            case "EN_PREPARACION" -> "En preparación";
+            case "SERVIDO" -> "Servido";
+            case "CANCELADO" -> "Cancelado";
+            default -> "Pendiente";
+        };
     }
 
     private JLabel crearFilaResumen(JPanel parent, String label, String val) {
         JPanel row = new JPanel(new BorderLayout());
         row.setOpaque(false);
-        row.setMaximumSize(new Dimension(460, 24));
+        row.setMaximumSize(new Dimension(360, 22));
         row.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel l = new JLabel(label);
@@ -232,34 +410,47 @@ public class P07EstadoPedidoPanel extends JPanel {
         return v;
     }
 
-    public void iniciarPantallaEstado() {
-        Comanda ultima = kioscoController.getUltimaComandaEnviada();
-        if (lblComandaId != null) {
-            lblComandaId.setText(ultima != null ? "#" + ultima.getIdComanda() : "#---");
-        }
-        if (lblMesa != null) {
-            lblMesa.setText("Mesa " + String.format("%02d", kioscoController.getNumeroMesa()));
-        }
-        if (lblTotalPedido != null) {
-            lblTotalPedido.setText(ultima != null ? String.format("%.2f €", ultima.calcularPrecioTotalComanda()) : "0.00 €");
-        }
-        if (lblTotalAcumuladoMesa != null) {
-            lblTotalAcumuladoMesa.setText(String.format("%.2f €", kioscoController.getTotalAcumuladoMesa()));
-        }
-        if (lblEstadoActual != null) {
-            lblEstadoActual.setText("PENDIENTE");
-        }
-    }
-
     private void confirmarFinalizarMesa() {
+        List<Comanda> comandas = kioscoController.obtenerComandasMesaActualizadas();
         double totalAcumulado = kioscoController.getTotalAcumuladoMesa();
+
+        StringBuilder sinServirDetalle = new StringBuilder();
+        int countSinServir = 0;
+        for (Comanda c : comandas) {
+            String est = (c.getEstado() != null) ? c.getEstado().toUpperCase() : "PENDIENTE";
+            if (!"SERVIDO".equals(est) && !"CANCELADO".equals(est)) {
+                countSinServir++;
+                sinServirDetalle.append("• Comanda #").append(c.getIdComanda())
+                        .append(" (").append(formatearEstadoCorto(est)).append(")\n");
+            }
+        }
+
+        String mensaje;
+        String titulo;
+        int tipoMensaje;
+
+        if (countSinServir > 0) {
+            titulo = "Atención: Pedidos sin servir";
+            tipoMensaje = JOptionPane.WARNING_MESSAGE;
+            mensaje = "¡Atención! Todavía tienes " + countSinServir
+                    + (countSinServir == 1 ? " pedido sin servir en cocina:\n" : " pedidos sin servir en cocina:\n")
+                    + sinServirDetalle
+                    + "\nSi finalizas ahora, se cerrará la sesión de la Mesa " + kioscoController.getNumeroMesa()
+                    + " (Total acumulado: " + String.format("%.2f €", totalAcumulado) + ").\n"
+                    + "¿Estás seguro de que deseas finalizar e ir a pagar en mostrador?";
+        } else {
+            titulo = "Finalizar Servicio de Mesa";
+            tipoMensaje = JOptionPane.QUESTION_MESSAGE;
+            mensaje = "Se cerrará la sesión de la Mesa " + kioscoController.getNumeroMesa() + ".\n"
+                    + "Importe total a pagar en mostrador: " + String.format("%.2f €", totalAcumulado) + ".\n"
+                    + "¿Deseas finalizar el servicio de la mesa?";
+        }
+
         int resp = JOptionPane.showConfirmDialog(this,
-                "Se cerrará la sesión de la Mesa " + kioscoController.getNumeroMesa() + ".\n"
-                        + "Importe total a pagar en mostrador: " + String.format("%.2f €", totalAcumulado) + ".\n"
-                        + "¿Deseas finalizar el servicio de la mesa?",
-                "Finalizar Servicio de Mesa",
+                mensaje,
+                titulo,
                 JOptionPane.YES_NO_OPTION,
-                JOptionPane.QUESTION_MESSAGE);
+                tipoMensaje);
 
         if (resp == JOptionPane.YES_OPTION) {
             kioscoController.reiniciarSesionMesa();
@@ -270,6 +461,7 @@ public class P07EstadoPedidoPanel extends JPanel {
 
     public void refrescarTema() {
         initUI();
+        iniciarPantallaEstado();
     }
 
     @Override

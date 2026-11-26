@@ -190,13 +190,8 @@ public class P01BienvenidaPanel extends JPanel {
     }
 
     public void refrescarTema() {
-        if (lblTitulo != null) lblTitulo.setForeground(UITheme.getTextPrimary());
-        if (lblSubtitulo != null) lblSubtitulo.setForeground(UITheme.getTextSecondary());
-        if (cardDerecha != null) cardDerecha.setCustomBg(UITheme.getBgSageSoft());
-        if (lblMesaBadge != null) {
-            lblMesaBadge.setText("● Mesa " + String.format("%02d", kioscoController.getNumeroMesa()) + " · Tablet Kiosco");
-            lblMesaBadge.setForeground(UITheme.getTextMuted());
-        }
+        initUI();
+        revalidate();
         repaint();
     }
 

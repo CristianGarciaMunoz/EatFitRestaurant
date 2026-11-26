@@ -68,7 +68,8 @@ CREATE TABLE IF NOT EXISTS comandas (
     numero_mesa INT NOT NULL CHECK (numero_mesa > 0),
     fecha_hora TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     estado VARCHAR(20) NOT NULL DEFAULT 'PENDIENTE' CHECK (estado IN ('PENDIENTE', 'EN_PREPARACION', 'SERVIDO', 'CANCELADO')),
-    precio_total DECIMAL(6,2) NOT NULL CHECK (precio_total >= 0)
+    precio_total DECIMAL(6,2) NOT NULL CHECK (precio_total >= 0),
+    oculto TINYINT(1) NOT NULL DEFAULT 0
 );
 
 -- 8. Tabla: BOL_PERSONALIZADO (1:N con Comanda)

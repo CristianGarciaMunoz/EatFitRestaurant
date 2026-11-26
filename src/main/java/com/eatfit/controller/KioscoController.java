@@ -1,22 +1,27 @@
 package com.eatfit.controller;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.logging.Logger;
+
 import com.eatfit.model.BolPersonalizado;
 import com.eatfit.model.Comanda;
+import com.eatfit.model.Ingrediente;
 import com.eatfit.model.PlatoFijo;
 import com.eatfit.service.AsistenteIAService;
 import com.eatfit.service.CalculadoraNutricionalService;
 import com.eatfit.service.CatalogoService;
 import com.eatfit.service.ComandaService;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-import java.util.logging.Logger;
-
 /**
  * Controlador principal para el modo cliente / tablet kiosco de mesa.
- * Orquesta la navegación de las pantallas P01 a P03 y P05 a P07, la gestión del carrito
- * de la comanda de mesa (CU-01, CU-04, CU-05) y el restablecimiento automático de sesión (RN-10).
+ * Orquesta la navegación de las pantallas P01 a P03 y P05 a P07, la gestión del
+ * carrito
+ * de la comanda de mesa (CU-01, CU-04, CU-05) y el restablecimiento automático
+ * de sesión (RN-10).
  * No contiene dependencias de Swing ni sentencias SQL (RNF-07).
  */
 public class KioscoController {
@@ -30,31 +35,39 @@ public class KioscoController {
 
     private int numeroMesa;
     private Comanda comandaActual;
-    private final List<Comanda> comandasEnviadasMesa = new ArrayList<>();
+    private List<Comanda> comandasEnviadasMesa = new ArrayList<>();
+    private final Map<Integer, Comanda> comandasActualesPorMesa = new HashMap<>();
+    private final Map<Integer, List<Comanda>> comandasEnviadasPorMesa = new HashMap<>();
 
     public KioscoController() {
-        this(new CatalogoService(), new ComandaService(), new AsistenteIAService(), new CalculadoraNutricionalService());
+        this(new CatalogoService(), new ComandaService(), new AsistenteIAService(),
+                new CalculadoraNutricionalService());
     }
 
     public KioscoController(CatalogoService catalogoService, ComandaService comandaService,
-                            AsistenteIAService asistenteIAService, CalculadoraNutricionalService calculadoraNutricionalService) {
+            AsistenteIAService asistenteIAService, CalculadoraNutricionalService calculadoraNutricionalService) {
         this.catalogoService = (catalogoService != null) ? catalogoService : new CatalogoService();
         this.comandaService = (comandaService != null) ? comandaService : new ComandaService();
         this.asistenteIAService = (asistenteIAService != null) ? asistenteIAService : new AsistenteIAService();
-        this.calculadoraNutricionalService = (calculadoraNutricionalService != null) ? calculadoraNutricionalService : new CalculadoraNutricionalService();
+        this.calculadoraNutricionalService = (calculadoraNutricionalService != null) ? calculadoraNutricionalService
+                : new CalculadoraNutricionalService();
         this.numeroMesa = 1;
         this.comandaActual = new Comanda(this.numeroMesa);
+        this.comandasActualesPorMesa.put(this.numeroMesa, this.comandaActual);
+        this.comandasEnviadasPorMesa.put(this.numeroMesa, this.comandasEnviadasMesa);
     }
 
     /**
-     * Obtiene los platos fijos de la carta disponibles para pedido en mesa (P03 / CU-01).
+     * Obtiene los platos fijos de la carta disponibles para pedido en mesa (P03 /
+     * CU-01).
      */
     public List<PlatoFijo> obtenerCartaPlatosFijos() {
         return catalogoService.obtenerPlatosFijosDisponibles();
     }
 
     /**
-     * Añade un plato fijo a la comanda actual previa comprobación de disponibilidad y stock (RN-03).
+     * Añade un plato fijo a la comanda actual previa comprobación de disponibilidad
+     * y stock (RN-03).
      *
      * @param plato Plato fijo seleccionado por el cliente
      * @throws IllegalStateException Si el plato no está disponible o falta stock
@@ -64,7 +77,8 @@ public class KioscoController {
             throw new IllegalArgumentException("El plato seleccionado no puede ser nulo.");
         }
         if (!plato.isDisponible() || !comandaService.validarStockDisponible(plato)) {
-            throw new IllegalStateException("El plato '" + plato.getNombre() + "' no se encuentra disponible actualmente (RN-03).");
+            throw new IllegalStateException(
+                    "El plato '" + plato.getNombre() + "' no se encuentra disponible actualmente (RN-03).");
         }
         comandaActual.agregarPlatoFijo(plato);
         LOGGER.info("Plato fijo '" + plato.getNombre() + "' añadido a la comanda de la Mesa " + numeroMesa);
@@ -84,7 +98,30 @@ public class KioscoController {
     }
 
     /**
-     * Elimina un bol personalizado de la comanda según su posición en la lista (FA-01 de CU-05).
+     * Valida si la cantidad solicitada para un ingrediente cumple el máximo de 500g
+     * (RN-02)
+     * y las existencias disponibles en inventario (RN-03) sin lanzar excepciones no
+     * controladas.
+     *
+     * @return Mensaje descriptivo de la restricción, o {@code null} si la cantidad
+     *         es válida
+     */
+    public String validarLimiteCantidadIngrediente(Ingrediente ing, int cantidadSolicitada) {
+        if (ing == null) {
+            return "Ingrediente no válido.";
+        }
+        if (cantidadSolicitada > 500) {
+            return "Máximo 500g permitidos por ingrediente";
+        }
+        if (!ing.tieneStockSuficiente(cantidadSolicitada)) {
+            return "Stock insuficiente (" + ing.getStockDisponibleG() + "g disponibles)";
+        }
+        return null;
+    }
+
+    /**
+     * Elimina un bol personalizado de la comanda según su posición en la lista
+     * (FA-01 de CU-05).
      *
      * @param indice Posición del bol en la lista de boles
      */
@@ -96,7 +133,8 @@ public class KioscoController {
     }
 
     /**
-     * Elimina un plato fijo de la comanda según su posición en la lista (FA-01 de CU-05).
+     * Elimina un plato fijo de la comanda según su posición en la lista (FA-01 de
+     * CU-05).
      *
      * @param indice Posición del plato en la lista de platos fijos
      */
@@ -108,7 +146,8 @@ public class KioscoController {
     }
 
     /**
-     * Envía una pregunta en lenguaje natural al Asistente Nutricional con IA (P05 / CU-04).
+     * Envía una pregunta en lenguaje natural al Asistente Nutricional con IA (P05 /
+     * CU-04).
      *
      * @param pregunta Consulta del cliente
      * @return Respuesta generada o mensaje informativo en modo degradado (RNF-09)
@@ -118,11 +157,13 @@ public class KioscoController {
     }
 
     /**
-     * Valida y confirma la comanda actual de la mesa enviándola a cocina (P06 -> P07 / CU-05).
+     * Valida y confirma la comanda actual de la mesa enviándola a cocina (P06 ->
+     * P07 / CU-05).
      * Ejecuta la transacción atómica con descuento de inventario (CL-10).
      *
      * @return {@code true} si el pedido fue procesado y confirmado con éxito
-     * @throws IllegalStateException Si la comanda está vacía (CL-05) o falta stock en base de datos (E-01)
+     * @throws IllegalStateException Si la comanda está vacía (CL-05) o falta stock
+     *                               en base de datos (E-01)
      */
     public boolean confirmarYEnviarPedido() {
         if (getCantidadTotalItems() == 0) {
@@ -132,23 +173,46 @@ public class KioscoController {
         if (exito) {
             comandasEnviadasMesa.add(comandaActual);
             this.comandaActual = new Comanda(this.numeroMesa);
+            this.comandasActualesPorMesa.put(this.numeroMesa, this.comandaActual);
             LOGGER.info("Comanda enviada a cocina con éxito. Total acumulado mesa: " + getTotalAcumuladoMesa() + " €");
         }
         return exito;
     }
 
     /**
-     * Restablece la sesión completa de la mesa (RN-10) al pagar en mostrador o nuevo cliente,
+     * Restablece la sesión completa de la mesa (RN-10) al pagar en mostrador o
+     * nuevo cliente,
      * limpiando tanto la comanda activa como el acumulado de rondas previas.
      */
     public void reiniciarSesionMesa() {
+        comandaService.ocultarComandasPorMesa(this.numeroMesa);
         this.comandasEnviadasMesa.clear();
         this.comandaActual = new Comanda(this.numeroMesa);
-        LOGGER.info("Sesión de la Mesa " + numeroMesa + " reiniciada por completo (RN-10).");
+        this.comandasActualesPorMesa.put(this.numeroMesa, this.comandaActual);
+        LOGGER.info("Sesión de la Mesa " + numeroMesa + " reiniciada y comandas archivadas lógicamente (RN-10).");
     }
 
     public List<Comanda> getComandasEnviadasMesa() {
         return comandasEnviadasMesa;
+    }
+
+    /**
+     * Recupera desde la base de datos el estado actualizado (PENDIENTE,
+     * EN_PREPARACION, SERVIDO)
+     * de todas las comandas enviadas durante la sesión actual de la mesa,
+     * conservando su desglose
+     * de boles y platos en memoria para visualización en la tablet (P07).
+     */
+    public List<Comanda> obtenerComandasMesaActualizadas() {
+        for (Comanda c : comandasEnviadasMesa) {
+            if (c.getIdComanda() > 0) {
+                Comanda desdeBd = comandaService.obtenerComandaPorId(c.getIdComanda());
+                if (desdeBd != null && desdeBd.getEstado() != null) {
+                    c.setEstado(desdeBd.getEstado());
+                }
+            }
+        }
+        return Collections.unmodifiableList(comandasEnviadasMesa);
     }
 
     public Comanda getUltimaComandaEnviada() {
@@ -182,8 +246,13 @@ public class KioscoController {
         if (numeroMesa <= 0) {
             throw new IllegalArgumentException("El número de mesa debe ser mayor que 0.");
         }
+        // Guardar el estado de la mesa anterior antes de cambiar
+        this.comandasActualesPorMesa.put(this.numeroMesa, this.comandaActual);
+        this.comandasEnviadasPorMesa.put(this.numeroMesa, this.comandasEnviadasMesa);
+
         this.numeroMesa = numeroMesa;
-        this.comandaActual.setNumeroMesa(numeroMesa);
+        this.comandaActual = this.comandasActualesPorMesa.computeIfAbsent(numeroMesa, m -> new Comanda(m));
+        this.comandasEnviadasMesa = this.comandasEnviadasPorMesa.computeIfAbsent(numeroMesa, m -> new ArrayList<>());
     }
 
     public double calcularPrecioTotalComanda() {
@@ -195,7 +264,8 @@ public class KioscoController {
     }
 
     public int getCantidadTotalItems() {
-        if (comandaActual == null) return 0;
+        if (comandaActual == null)
+            return 0;
         int boles = (comandaActual.getBoles() != null) ? comandaActual.getBoles().size() : 0;
         int platos = (comandaActual.getPlatosFijos() != null) ? comandaActual.getPlatosFijos().size() : 0;
         return boles + platos;

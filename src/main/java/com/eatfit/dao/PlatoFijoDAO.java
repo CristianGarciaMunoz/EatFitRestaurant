@@ -54,4 +54,13 @@ public interface PlatoFijoDAO {
      * @return {@code true} si se actualizó el registro, {@code false} en caso contrario
      */
     boolean updateDisponibilidad(int idPlatoFijo, boolean disponible);
+
+    /**
+     * Elimina físicamente un plato fijo si no tiene comandas históricas asociadas;
+     * en caso contrario, lo marca como no disponible ({@code disponible = FALSE}).
+     *
+     * @param idPlatoFijo Identificador del plato fijo
+     * @return {@code true} si se eliminó o desactivó correctamente
+     */
+    boolean deleteOrDeactivate(int idPlatoFijo);
 }
