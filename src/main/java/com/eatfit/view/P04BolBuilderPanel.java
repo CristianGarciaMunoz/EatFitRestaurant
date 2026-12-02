@@ -28,6 +28,14 @@ public class P04BolBuilderPanel extends JPanel {
     private String categoriaActiva = "Base";
     private JPanel gridIngredientes;
     private JPanel bandejaEnTuBol;
+    /** Caja de la bandeja "En tu bol"; su altura se adapta al número de ingredientes. */
+    private UITheme.RoundedPanel bandejaPanel;
+    /** Botón "Eliminar todo" de la bandeja: vacía el bol de golpe. */
+    private UITheme.RoundedButton btnEliminarTodo;
+    /** Ingredientes por fila en la bandeja (8 máximo → 2 filas de 4). */
+    private static final int ETIQUETAS_POR_FILA = 4;
+    /** Alto de cada etiqueta de ingrediente en la bandeja. */
+    private static final int ALTO_ETIQUETA = 58;
 
     // Métricas en vivo (Panel derecho)
     private JLabel lblContadorIngredientes;
@@ -42,6 +50,8 @@ public class P04BolBuilderPanel extends JPanel {
     private UITheme.RoundedPanel bannerAlerta;
     private JLabel lblMensajeAlerta;
     private Timer timerAlerta;
+    /** Indica si el banner está mostrando ahora el aviso de volumen elevado (más de 1000 g o 1500 kcal). */
+    private boolean avisoVolumenVisible = false;
     private UITheme.RoundedButton btnAnadirBol;
 
     // Caché de pesajes seleccionados en UI para cada ingrediente (JSpinner)
@@ -123,17 +133,28 @@ public class P04BolBuilderPanel extends JPanel {
         leftPanel.add(scrollGrid, BorderLayout.CENTER);
 
         // Bandeja inferior "En tu bol"
-        UITheme.RoundedPanel bandejaPanel = new UITheme.RoundedPanel(16, UITheme.getBgSurface());
-        bandejaPanel.setPreferredSize(new Dimension(750, 72));
-        bandejaPanel.setLayout(new BorderLayout(12, 0));
-        bandejaPanel.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
+        // Bandeja inferior "En tu bol": cabecera con título y "Eliminar todo", y debajo las etiquetas (hasta 2 filas de 4)
+        bandejaPanel = new UITheme.RoundedPanel(16, UITheme.getBgSurface());
+        bandejaPanel.setLayout(new BorderLayout(0, 8));
+        bandejaPanel.setBorder(BorderFactory.createEmptyBorder(10, 16, 12, 16));
 
-        JLabel lblTitBandeja = new JLabel("En tu bol:");
-        lblTitBandeja.setFont(UITheme.FONT_SMALL_BOLD);
-        lblTitBandeja.setForeground(UITheme.getTextSecondary());
-        bandejaPanel.add(lblTitBandeja, BorderLayout.WEST);
+        JPanel cabeceraBandeja = new JPanel(new BorderLayout());
+        cabeceraBandeja.setOpaque(false);
 
-        bandejaEnTuBol = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+        JLabel lblTitBandeja = new JLabel("En tu bol");
+        lblTitBandeja.setFont(UITheme.FONT_BODY_BOLD);
+        lblTitBandeja.setForeground(UITheme.getTextPrimary());
+        cabeceraBandeja.add(lblTitBandeja, BorderLayout.WEST);
+
+        btnEliminarTodo = new UITheme.RoundedButton("Eliminar todo",
+                UITheme.createTrashIcon(14, Color.WHITE), UITheme.RoundedButton.ButtonStyle.DANGER, 12);
+        btnEliminarTodo.setFont(UITheme.FONT_SMALL_BOLD);
+        btnEliminarTodo.setPreferredSize(new Dimension(140, 30));
+        btnEliminarTodo.addActionListener(e -> eliminarTodosLosIngredientes());
+        cabeceraBandeja.add(btnEliminarTodo, BorderLayout.EAST);
+        bandejaPanel.add(cabeceraBandeja, BorderLayout.NORTH);
+
+        bandejaEnTuBol = new JPanel(new GridLayout(0, ETIQUETAS_POR_FILA, 8, 8));
         bandejaEnTuBol.setOpaque(false);
         bandejaPanel.add(bandejaEnTuBol, BorderLayout.CENTER);
 
@@ -218,6 +239,7 @@ public class P04BolBuilderPanel extends JPanel {
         bannerAlerta.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
         bannerAlerta.setMaximumSize(new Dimension(340, 48));
         bannerAlerta.setVisible(false);
+        avisoVolumenVisible = false;
 
         lblMensajeAlerta = new JLabel("");
         lblMensajeAlerta.setFont(UITheme.FONT_MICRO);
@@ -540,12 +562,8 @@ public class P04BolBuilderPanel extends JPanel {
             panelAlergenosVivo.repaint();
         }
 
-        // Alerta de volumen elevado (CL-07)
-        if (bolBuilderController.superaUmbralVolumenElevado()) {
-            mostrarAlerta("Aviso: Volumen o calorías muy elevados (>1000g o >1500 kcal).", false);
-        } else if (numIng < 8 && bannerAlerta != null && !bannerAlerta.isVisible()) {
-            bannerAlerta.setVisible(false);
-        }
+        // Alerta de volumen elevado (CL-07): aparece al pasarse y desaparece sola al volver a estar por debajo
+        actualizarAvisoVolumen();
 
         // Precio total en botón
         if (btnAnadirBol != null) {
@@ -558,46 +576,163 @@ public class P04BolBuilderPanel extends JPanel {
         actualizarBandejaEnTuBol();
     }
 
-    /** Redibuja la lista "En tu bol" con cada ingrediente añadido y sus gramos. */
+    /**
+     * Muestra u oculta el aviso de volumen elevado (CL-07) según el bol actual.
+     * Si el bol supera 1000 g o 1500 kcal se muestra; si vuelve a estar por debajo, se quita.
+     * No pisa un aviso temporal que se esté mostrando (por ejemplo, el de límite de gramos).
+     */
+    private void actualizarAvisoVolumen() {
+        if (bannerAlerta == null) return;
+        boolean avisoTemporalActivo = timerAlerta != null && timerAlerta.isRunning();
+        if (bolBuilderController.superaUmbralVolumenElevado()) {
+            if (!avisoTemporalActivo) {
+                mostrarAlerta("Aviso: Volumen o calorías muy elevados (>1000g o >1500 kcal).", false);
+                avisoVolumenVisible = true;
+            }
+        } else if (avisoVolumenVisible) {
+            bannerAlerta.setVisible(false);
+            avisoVolumenVisible = false;
+            revalidate();
+            repaint();
+        }
+    }
+
+    /**
+     * Redibuja la bandeja "En tu bol": una etiqueta por ingrediente (nombre, gramos y botón eliminar),
+     * en filas de 4 (como máximo 2 filas, porque el bol admite 8 ingredientes).
+     * La bandeja crece o encoge según las filas necesarias y el botón "Eliminar todo" solo se activa si hay algo.
+     */
     private void actualizarBandejaEnTuBol() {
         if (bandejaEnTuBol == null) return;
         bandejaEnTuBol.removeAll();
 
         List<LineaBol> lineas = bolBuilderController.getBolEnCurso().getLineasIngredientes();
-        if (lineas == null || lineas.isEmpty()) {
-            JLabel vacio = new JLabel("Selecciona ingredientes arriba para armar tu bol.");
-            vacio.setFont(UITheme.FONT_SMALL);
-            vacio.setForeground(UITheme.getTextMuted());
-            bandejaEnTuBol.add(vacio);
+        boolean vacio = (lineas == null || lineas.isEmpty());
+        int filas;
+        if (vacio) {
+            bandejaEnTuBol.setLayout(new BorderLayout());
+            JLabel lblVacio = new JLabel("Tu bol está vacío. Elige ingredientes arriba para empezar.");
+            lblVacio.setFont(UITheme.FONT_SMALL);
+            lblVacio.setForeground(UITheme.getTextMuted());
+            bandejaEnTuBol.add(lblVacio, BorderLayout.CENTER);
+            filas = 0;
         } else {
+            bandejaEnTuBol.setLayout(new GridLayout(0, ETIQUETAS_POR_FILA, 8, 8));
             for (LineaBol lb : lineas) {
-                UITheme.RoundedPanel chip = new UITheme.RoundedPanel(12, UITheme.getBgSageSoft());
-                chip.setLayout(new FlowLayout(FlowLayout.LEFT, 6, 2));
-
-                JLabel lblText = new JLabel(lb.getIngrediente().getNombre() + " (" + lb.getCantidadGramos() + "g)");
-                lblText.setFont(UITheme.FONT_MICRO);
-                lblText.setForeground(UITheme.getTextPrimary());
-                chip.add(lblText);
-
-                JButton btnX = new JButton();
-                btnX.setIcon(UITheme.createTrashIcon(12, UITheme.getAlertErrFg()));
-                btnX.setBorderPainted(false);
-                btnX.setContentAreaFilled(false);
-                btnX.setFocusPainted(false);
-                btnX.setCursor(new Cursor(Cursor.HAND_CURSOR));
-                btnX.setMargin(new Insets(0, 2, 0, 2));
-
-                btnX.addActionListener(e -> {
-                    bolBuilderController.eliminarIngrediente(lb.getIngrediente());
-                    actualizarMetricasEnVivo();
-                    cargarIngredientesCategoria();
-                });
-                chip.add(btnX);
-                bandejaEnTuBol.add(chip);
+                bandejaEnTuBol.add(crearEtiquetaIngredienteBol(lb));
             }
+            filas = (lineas.size() + ETIQUETAS_POR_FILA - 1) / ETIQUETAS_POR_FILA;
+            // Huecos vacíos para que las etiquetas mantengan el mismo ancho aunque la fila no esté completa
+            for (int i = lineas.size(); i < filas * ETIQUETAS_POR_FILA; i++) {
+                JPanel hueco = new JPanel();
+                hueco.setOpaque(false);
+                bandejaEnTuBol.add(hueco);
+            }
+        }
+
+        if (btnEliminarTodo != null) {
+            btnEliminarTodo.setEnabled(!vacio);
+            btnEliminarTodo.setVisible(!vacio);
+        }
+
+        if (bandejaPanel != null) {
+            // Cabecera (30) + márgenes (22) + separación (8) + filas de etiquetas
+            int altoContenido = (filas == 0) ? 20 : filas * ALTO_ETIQUETA + (filas - 1) * 8;
+            bandejaPanel.setPreferredSize(new Dimension(750, 30 + 22 + 8 + altoContenido));
+            bandejaPanel.revalidate();
         }
         bandejaEnTuBol.revalidate();
         bandejaEnTuBol.repaint();
+    }
+
+    /**
+     * Crea la etiqueta de un ingrediente del bol para la bandeja: nombre (hasta 2 líneas), gramos
+     * y un botón redondo para quitarlo.
+     *
+     * @param lb línea del bol (ingrediente y gramos)
+     * @return etiqueta del ingrediente
+     */
+    private JPanel crearEtiquetaIngredienteBol(LineaBol lb) {
+        UITheme.RoundedPanel etiqueta = new UITheme.RoundedPanel(14, UITheme.getBgSageSoft(), UITheme.getBorderSubtle(), true);
+        etiqueta.setLayout(new BorderLayout(8, 0));
+        etiqueta.setBorder(BorderFactory.createEmptyBorder(4, 12, 4, 8));
+        etiqueta.setPreferredSize(new Dimension(150, ALTO_ETIQUETA));
+        String nombre = lb.getIngrediente().getNombre();
+        etiqueta.setToolTipText(nombre + " · " + lb.getCantidadGramos() + " g");
+
+        JPanel textos = new JPanel();
+        textos.setLayout(new BoxLayout(textos, BoxLayout.Y_AXIS));
+        textos.setOpaque(false);
+
+        // El nombre puede ocupar 2 líneas; si es muy largo se corta con "..." y se ve entero en el tooltip
+        JLabel lblNombre = new JLabel("<html><div style='line-height:1.0'>" + nombre + "</div></html>");
+        lblNombre.setFont(UITheme.FONT_SMALL_BOLD);
+        lblNombre.setForeground(UITheme.getTextPrimary());
+        lblNombre.setAlignmentX(Component.LEFT_ALIGNMENT);
+        textos.add(Box.createVerticalGlue());
+        textos.add(lblNombre);
+
+        JLabel lblGramos = new JLabel(lb.getCantidadGramos() + " g");
+        lblGramos.setFont(UITheme.FONT_SMALL);
+        lblGramos.setForeground(UITheme.getBrandPrimary());
+        lblGramos.setAlignmentX(Component.LEFT_ALIGNMENT);
+        textos.add(lblGramos);
+        textos.add(Box.createVerticalGlue());
+        etiqueta.add(textos, BorderLayout.CENTER);
+
+        // Botón eliminar: círculo rojo suave con papelera, bien visible y fácil de pulsar
+        JButton btnQuitar = new JButton(UITheme.createTrashIcon(14, UITheme.getAlertErrFg())) {
+            /**
+             * Pinta el círculo de fondo del botón (rojo suave; rojo intenso al pasar el ratón) y encima la papelera.
+             *
+             * @param g contexto gráfico de Swing
+             */
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(getModel().isRollover() ? UITheme.getAlertErrFg() : UITheme.getAlertErrBg());
+                g2.fillOval(0, 0, getWidth() - 1, getHeight() - 1);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        btnQuitar.setRolloverIcon(UITheme.createTrashIcon(14, Color.WHITE));
+        btnQuitar.setPreferredSize(new Dimension(32, 32));
+        btnQuitar.setBorderPainted(false);
+        btnQuitar.setContentAreaFilled(false);
+        btnQuitar.setFocusPainted(false);
+        btnQuitar.setRolloverEnabled(true);
+        btnQuitar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnQuitar.setToolTipText("Quitar " + nombre);
+        btnQuitar.addActionListener(e -> {
+            bolBuilderController.eliminarIngrediente(lb.getIngrediente());
+            pesajesTemporales.remove(lb.getIngrediente().getIdIngrediente());
+            actualizarMetricasEnVivo();
+            cargarIngredientesCategoria();
+        });
+
+        JPanel contBoton = new JPanel(new GridBagLayout());
+        contBoton.setOpaque(false);
+        contBoton.add(btnQuitar);
+        etiqueta.add(contBoton, BorderLayout.EAST);
+        return etiqueta;
+    }
+
+    /**
+     * Vacía el bol de golpe (botón "Eliminar todo"), tras pedir confirmación.
+     * Empieza un bol nuevo y olvida los gramos elegidos en las tarjetas.
+     */
+    private void eliminarTodosLosIngredientes() {
+        if (bolBuilderController.getCantidadIngredientesActuales() == 0) return;
+        boolean confirmado = UITheme.mostrarConfirmacion(this,
+                "¿Quieres quitar todos los ingredientes de tu bol y empezar de cero?",
+                "Eliminar todo", true);
+        if (!confirmado) return;
+        bolBuilderController.iniciarNuevoBol();
+        pesajesTemporales.clear();
+        actualizarMetricasEnVivo();
+        cargarIngredientesCategoria();
     }
 
     /**
@@ -643,8 +778,14 @@ public class P04BolBuilderPanel extends JPanel {
      */
     private void mostrarAlertaTemporal(String mensaje, boolean esError) {
         mostrarAlerta(mensaje, esError);
+        avisoVolumenVisible = false;
         timerAlerta = new Timer(3000, e -> {
-            if (bannerAlerta != null && !bolBuilderController.superaUmbralVolumenElevado()) {
+            if (bannerAlerta == null) return;
+            if (bolBuilderController.superaUmbralVolumenElevado()) {
+                // Al acabar el aviso temporal, si el bol sigue pasado, se vuelve a mostrar el de volumen
+                mostrarAlerta("Aviso: Volumen o calorías muy elevados (>1000g o >1500 kcal).", false);
+                avisoVolumenVisible = true;
+            } else {
                 bannerAlerta.setVisible(false);
                 revalidate();
                 repaint();
