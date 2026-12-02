@@ -239,7 +239,8 @@ public class P05AsistenteIAPanel extends JPanel {
         List<PlatoFijo> platos = kioscoController.obtenerCartaPlatosFijos();
 
         for (PlatoFijo p : platos) {
-            if (p.isDisponible()) {
+            // Solo se sugieren platos que se pueden pedir (activos y con stock de todos sus ingredientes)
+            if (p.isDisponibleParaPedir()) {
                 panelSugerenciasMenu.add(crearMiniTarjetaSugerencia(p));
                 panelSugerenciasMenu.add(Box.createVerticalStrut(10));
             }

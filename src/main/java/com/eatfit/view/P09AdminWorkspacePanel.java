@@ -913,7 +913,7 @@ public class P09AdminWorkspacePanel extends JPanel {
                     p.getDescripcion(),
                     String.format("%.2f €", p.getPrecioBase()),
                     String.format("%.0f kcal", p.getCaloriasTotales()),
-                    p.isDisponible() ? "Disponible" : "No disponible (Agotado)"
+                    textoDisponibilidad(p)
             });
         }
     }
@@ -1233,11 +1233,49 @@ public class P09AdminWorkspacePanel extends JPanel {
 
         int modelRow = tablaPlatos.convertRowIndexToModel(fila);
         int id = (int) modeloPlatos.getValueAt(modelRow, 0);
-        String estadoActual = (String) modeloPlatos.getValueAt(modelRow, 5);
-        boolean nuevoEstado = !estadoActual.contains("Disponible") || estadoActual.contains("No disponible");
-
-        adminController.cambiarDisponibilidadPlato(id, nuevoEstado);
+        PlatoFijo plato = buscarPlatoEnCache(id);
+        if (plato == null) {
+            return;
+        }
+        // Invierte el interruptor manual (independiente del stock de los ingredientes)
+        adminController.cambiarDisponibilidadPlato(id, !plato.isDisponible());
         cargarTablaPlatosFijos();
+    }
+
+    /**
+     * Busca un plato fijo por su id en la lista cargada en la tabla.
+     *
+     * @param id identificador del plato
+     * @return el plato, o {@code null} si no está en la lista
+     */
+    private PlatoFijo buscarPlatoEnCache(int id) {
+        if (platosFijosCache != null) {
+            for (PlatoFijo p : platosFijosCache) {
+                if (p.getIdPlatoFijo() == id) {
+                    return p;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Texto de la columna "Disponible" de la tabla de platos fijos. Distingue entre
+     * el plato desactivado a mano por el administrador y el plato agotado automáticamente
+     * porque a algún ingrediente de su receta le falta stock.
+     *
+     * @param p plato fijo
+     * @return "Disponible", "No disponible (manual)" o "Agotado: sin stock de …"
+     */
+    private String textoDisponibilidad(PlatoFijo p) {
+        if (!p.isDisponible()) {
+            return "No disponible (manual)";
+        }
+        if (!p.tieneStockParaPrepararse()) {
+            List<String> faltan = p.getIngredientesSinStock();
+            return faltan.isEmpty() ? "Agotado: receta vacía" : "Agotado: sin stock de " + String.join(", ", faltan);
+        }
+        return "Disponible";
     }
 
     /** Formatea un decimal para el formulario: sin ".0" sobrante y siempre con punto decimal. */

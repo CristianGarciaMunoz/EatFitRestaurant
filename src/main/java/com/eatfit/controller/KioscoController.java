@@ -58,8 +58,11 @@ public class KioscoController {
     }
 
     /**
-     * Obtiene los platos fijos de la carta disponibles para pedido en mesa (P03 /
-     * CU-01).
+     * Obtiene los platos fijos que el administrador tiene activos en carta (P03 / CU-01).
+     * Incluye también los que se han quedado sin stock de algún ingrediente: la carta los
+     * muestra como "Agotado" usando {@link PlatoFijo#isDisponibleParaPedir()}.
+     *
+     * @return platos activos en carta, con su receta y el stock actual de sus ingredientes
      */
     public List<PlatoFijo> obtenerCartaPlatosFijos() {
         return catalogoService.obtenerPlatosFijosDisponibles();
@@ -76,9 +79,14 @@ public class KioscoController {
         if (plato == null) {
             throw new IllegalArgumentException("El plato seleccionado no puede ser nulo.");
         }
-        if (!plato.isDisponible() || !comandaService.validarStockDisponible(plato)) {
+        if (!plato.isDisponible()) {
             throw new IllegalStateException(
                     "El plato '" + plato.getNombre() + "' no se encuentra disponible actualmente.");
+        }
+        if (!comandaService.validarStockDisponible(plato)) {
+            throw new IllegalStateException(
+                    "El plato '" + plato.getNombre() + "' está agotado: falta stock de "
+                            + String.join(", ", plato.getIngredientesSinStock()) + ".");
         }
         comandaActual.agregarPlatoFijo(plato);
         LOGGER.info("Plato fijo '" + plato.getNombre() + "' añadido a la comanda de la Mesa " + numeroMesa);

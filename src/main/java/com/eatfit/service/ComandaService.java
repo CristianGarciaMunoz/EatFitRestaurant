@@ -65,19 +65,15 @@ public class ComandaService {
     }
 
     /**
-     * Comprueba si todos los ingredientes de la receta base de un plato fijo tienen
-     * stock suficiente (RN-03).
+     * Comprueba si un plato fijo se puede servir: activo en carta y con stock suficiente
+     * de todos los ingredientes de su receta (RN-03). Delega en
+     * {@link PlatoFijo#isDisponibleParaPedir()} para usar el mismo criterio que la carta.
+     *
+     * @param plato plato fijo a validar
+     * @return {@code true} si el plato puede añadirse a la comanda
      */
     public boolean validarStockDisponible(PlatoFijo plato) {
-        if (plato == null || !plato.isDisponible() || plato.getIngredientesBase() == null) {
-            return false;
-        }
-        for (LineaBol lb : plato.getIngredientesBase()) {
-            if (lb.getIngrediente() == null || !lb.getIngrediente().tieneStockSuficiente(lb.getCantidadGramos())) {
-                return false;
-            }
-        }
-        return true;
+        return plato != null && plato.isDisponibleParaPedir();
     }
 
     /**

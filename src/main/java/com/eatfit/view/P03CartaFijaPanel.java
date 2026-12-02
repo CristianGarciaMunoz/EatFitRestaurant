@@ -142,7 +142,8 @@ public class P03CartaFijaPanel extends JPanel {
      * - Botón "Añadir +"
      */
     private JPanel crearTarjetaPlatoCompacta(PlatoFijo plato) {
-        boolean disponible = plato.isDisponible();
+        // Disponible = activo en carta y con stock de todos sus ingredientes (si falta alguno, sale "Agotado")
+        boolean disponible = plato.isDisponibleParaPedir();
         Color bg = disponible ? UITheme.getBgSurface() : UITheme.getBgSurfaceAlt();
 
         UITheme.RoundedPanel card = new UITheme.RoundedPanel(16, bg);
@@ -230,10 +231,7 @@ public class P03CartaFijaPanel extends JPanel {
             });
             bottomRow.add(btnAdd);
         } else {
-            JLabel lblAgotado = new JLabel("Agotado");
-            lblAgotado.setFont(UITheme.FONT_MICRO);
-            lblAgotado.setForeground(UITheme.getAlertErrFg());
-            bottomRow.add(lblAgotado);
+            bottomRow.add(crearBadgeMacro("Agotado temporalmente", UITheme.getAlertErrBg(), UITheme.getAlertErrFg()));
         }
 
         card.add(bottomRow);

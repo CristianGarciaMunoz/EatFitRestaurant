@@ -133,7 +133,9 @@ public class AsistenteIAService {
           .append("No inventes alimentos, marcas ni ingredientes que no figuren en la siguiente lista oficial:\n\n");
 
         sb.append("--- PLATOS FIJOS DISPONIBLES EN CARTA ---\n");
+        // Solo platos que se pueden pedir ahora: activos en carta y con stock de todos sus ingredientes
         List<PlatoFijo> platos = platoFijoDAO.findAllDisponibles();
+        platos.removeIf(p -> !p.isDisponibleParaPedir());
         if (platos.isEmpty()) {
             sb.append("(No hay platos fijos disponibles en este momento)\n");
         } else {
