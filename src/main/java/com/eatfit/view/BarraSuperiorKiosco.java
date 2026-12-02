@@ -34,6 +34,12 @@ public class BarraSuperiorKiosco extends JPanel {
     private UITheme.RoundedButton btnTema;
     private UITheme.RoundedButton btnAdmin;
 
+    /**
+     * Crea la barra superior del kiosco, que se ve encima de las pantallas del cliente.
+     *
+     * @param mainFrame        ventana principal, para navegar entre pantallas
+     * @param kioscoController controlador del kiosco (número de mesa y comanda)
+     */
     public BarraSuperiorKiosco(MainFrame mainFrame, KioscoController kioscoController) {
         this.mainFrame = mainFrame;
         this.kioscoController = kioscoController;
@@ -45,6 +51,9 @@ public class BarraSuperiorKiosco extends JPanel {
         UITheme.addThemeChangeListener(this::refrescarTema);
     }
 
+    /**
+     * Construye la barra: logo a la izquierda; pestañas de navegación (carta, bol, asistente, pedido) en el centro; mesa, botón de tema y acceso de personal a la derecha.
+     */
     private void initUI() {
         removeAll();
 
@@ -53,6 +62,11 @@ public class BarraSuperiorKiosco extends JPanel {
         leftPanel.setOpaque(false);
 
         JPanel logoIcon = new JPanel() {
+            /**
+             * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+             *
+             * @param g contexto gráfico de Swing
+             */
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
@@ -138,6 +152,9 @@ public class BarraSuperiorKiosco extends JPanel {
         return btn;
     }
 
+    /**
+     * Pide el número de mesa (1-99) y lo guarda en el controlador. Si no es un número válido, muestra un aviso.
+     */
     private void cambiarMesa() {
         String input = UITheme.mostrarEntrada(this,
                 "Introduce el número de mesa (1-99):",
@@ -160,6 +177,7 @@ public class BarraSuperiorKiosco extends JPanel {
         }
     }
 
+    /** Marca como activa la pestaña de la pantalla actual y actualiza el número de mesa mostrado. */
     public void actualizarEstado() {
         String actual = (mainFrame != null) ? mainFrame.getPantallaActual() : "";
 
@@ -212,10 +230,18 @@ public class BarraSuperiorKiosco extends JPanel {
         repaint();
     }
 
+    /**
+     * Vuelve a construir la pantalla con los colores del tema actual. Se llama al cambiar entre modo claro y oscuro.
+     */
     public void refrescarTema() {
         actualizarEstado();
     }
 
+    /**
+     * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+     *
+     * @param g contexto gráfico de Swing
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);

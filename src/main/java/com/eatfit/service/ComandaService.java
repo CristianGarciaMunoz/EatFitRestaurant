@@ -22,16 +22,24 @@ import com.eatfit.model.PlatoFijo;
  */
 public class ComandaService {
 
+    /** Registro de mensajes (java.util.logging) de esta clase. */
     private static final Logger LOGGER = Logger.getLogger(ComandaService.class.getName());
 
     private final IngredienteDAO ingredienteDAO;
     private final ComandaDAO comandaDAO;
 
+    /** Crea el servicio con los DAO reales. */
     public ComandaService() {
         this.ingredienteDAO = new IngredienteDAOImpl();
         this.comandaDAO = new ComandaDAOImpl();
     }
 
+    /**
+     * Crea el servicio recibiendo sus DAO (inyección de dependencias, útil en pruebas).
+     *
+     * @param ingredienteDAO DAO de ingredientes
+     * @param comandaDAO     DAO de comandas
+     */
     public ComandaService(IngredienteDAO ingredienteDAO, ComandaDAO comandaDAO) {
         this.ingredienteDAO = (ingredienteDAO != null) ? ingredienteDAO : new IngredienteDAOImpl();
         this.comandaDAO = (comandaDAO != null) ? comandaDAO : new ComandaDAOImpl();
@@ -113,14 +121,26 @@ public class ComandaService {
         return comandaDAO.saveConDescuentoStock(comanda);
     }
 
+    /** @return comandas no archivadas, de la más reciente a la más antigua */
     public List<Comanda> obtenerHistorialComandas() {
         return comandaDAO.findAll();
     }
 
+    /**
+     * @param idComanda identificador de la comanda
+     * @return la comanda, o {@code null} si no existe
+     */
     public Comanda obtenerComandaPorId(int idComanda) {
         return comandaDAO.findById(idComanda);
     }
 
+    /**
+     * Cambia el estado de una comanda (lo usa el tablero de cocina).
+     *
+     * @param idComanda   identificador
+     * @param nuevoEstado PENDIENTE, EN_PREPARACION o SERVIDO
+     * @return {@code true} si se actualizó; {@code false} si el id o el estado no son válidos
+     */
     public boolean actualizarEstadoComanda(int idComanda, String nuevoEstado) {
         if (idComanda <= 0 || nuevoEstado == null || nuevoEstado.trim().isEmpty()) {
             return false;
@@ -128,6 +148,12 @@ public class ComandaService {
         return comandaDAO.updateEstado(idComanda, nuevoEstado.trim());
     }
 
+    /**
+     * Archiva las comandas de una mesa al cerrar su sesión (RN-10).
+     *
+     * @param numeroMesa número de mesa
+     * @return {@code true} si se archivaron; {@code false} si el número de mesa no es válido
+     */
     public boolean ocultarComandasPorMesa(int numeroMesa) {
         if (numeroMesa <= 0) {
             return false;
@@ -135,14 +161,22 @@ public class ComandaService {
         return comandaDAO.ocultarComandasPorMesa(numeroMesa);
     }
 
+    /** @return resumen de ventas de hoy (comandas, facturación, ticket medio y plato más vendido) */
     public Map<String, Object> obtenerResumenDiario() {
         return comandaDAO.obtenerResumenDiario();
     }
 
+    /** @return todas las comandas de hoy para el registro diario */
     public List<Comanda> obtenerComandasDeHoy() {
         return comandaDAO.listarComandasDeHoy();
     }
 
+    /**
+     * Cancela una comanda si sigue pendiente y devuelve su stock.
+     *
+     * @param idComanda identificador
+     * @return {@code true} si se canceló
+     */
     public boolean cancelarComandaSiPendiente(int idComanda) {
         if (idComanda <= 0) {
             return false;

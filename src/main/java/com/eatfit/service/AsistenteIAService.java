@@ -28,12 +28,17 @@ import java.util.logging.Logger;
  */
 public class AsistenteIAService {
 
+    /** Registro de mensajes (java.util.logging) de esta clase. */
     private static final Logger LOGGER = Logger.getLogger(AsistenteIAService.class.getName());
 
+    /**
+     * Respuesta que se muestra cuando Gemini no está disponible (sin clave, sin red o error): modo degradado (RNF-09).
+     */
     public static final String MENSAJE_MODO_DEGRADADO =
             "El Asistente Nutricional no está disponible en este momento. " +
             "Puedes consultar nuestra carta fija o crear tu bol personalizado con recálculo dinámico.";
 
+    /** Tiempo máximo de espera de la conexión y de la respuesta de Gemini. */
     private static final Duration TIMEOUT = Duration.ofSeconds(15);
 
     private final IngredienteDAO ingredienteDAO;
@@ -41,10 +46,18 @@ public class AsistenteIAService {
     private final HttpClient httpClient;
     private final Gson gson;
 
+    /** Crea el servicio con los DAO reales y un {@link HttpClient} con tiempo de espera. */
     public AsistenteIAService() {
         this(new IngredienteDAOImpl(), new PlatoFijoDAOImpl(), crearHttpClientSeguro());
     }
 
+    /**
+     * Crea el servicio recibiendo sus dependencias (inyección de dependencias, útil en pruebas).
+     *
+     * @param ingredienteDAO DAO de ingredientes para construir el contexto
+     * @param platoFijoDAO   DAO de platos fijos para construir el contexto
+     * @param httpClient     cliente HTTP; si es {@code null} se usa siempre el modo degradado
+     */
     public AsistenteIAService(IngredienteDAO ingredienteDAO, PlatoFijoDAO platoFijoDAO, HttpClient httpClient) {
         this.ingredienteDAO = (ingredienteDAO != null) ? ingredienteDAO : new IngredienteDAOImpl();
         this.platoFijoDAO = (platoFijoDAO != null) ? platoFijoDAO : new PlatoFijoDAOImpl();
@@ -52,6 +65,12 @@ public class AsistenteIAService {
         this.gson = new Gson();
     }
 
+    /**
+     * Crea el cliente HTTP con tiempo de espera. Si no se puede crear, devuelve {@code null}
+     * y el asistente funcionará en modo degradado en lugar de bloquear la app.
+     *
+     * @return cliente HTTP, o {@code null} si no se pudo crear
+     */
     private static HttpClient crearHttpClientSeguro() {
         try {
             return HttpClient.newBuilder().connectTimeout(TIMEOUT).build();

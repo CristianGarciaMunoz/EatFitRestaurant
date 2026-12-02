@@ -14,18 +14,27 @@ import java.util.logging.Logger;
  */
 public class AuthService {
 
+    /** Registro de mensajes (java.util.logging) de esta clase. */
     private static final Logger LOGGER = Logger.getLogger(AuthService.class.getName());
+    /** Intentos de login fallidos seguidos que provocan el bloqueo (CL-13). */
     public static final int MAX_INTENTOS_FALLIDOS = 3;
+    /** Duración del bloqueo tras superar los intentos fallidos, en milisegundos (60 s, CL-13). */
     public static final long TIEMPO_BLOQUEO_MS = 60_000L; // 60 segundos (CL-13)
 
     private final AdministradorDAO administradorDAO;
     private int intentosFallidosConsecutivos = 0;
     private long bloqueoHastaTimestamp = 0L;
 
+    /** Crea el servicio con el DAO de administradores real. */
     public AuthService() {
         this.administradorDAO = new AdministradorDAOImpl();
     }
 
+    /**
+     * Crea el servicio recibiendo el DAO (inyección de dependencias, útil en pruebas).
+     *
+     * @param administradorDAO DAO para buscar administradores
+     */
     public AuthService(AdministradorDAO administradorDAO) {
         this.administradorDAO = (administradorDAO != null) ? administradorDAO : new AdministradorDAOImpl();
     }
@@ -115,6 +124,7 @@ public class AuthService {
         return Math.max(1, (bloqueoHastaTimestamp - ahora) / 1000);
     }
 
+    /** @return número de intentos de login fallidos seguidos desde el último acierto */
     public synchronized int getIntentosFallidosConsecutivos() {
         return intentosFallidosConsecutivos;
     }

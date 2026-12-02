@@ -22,6 +22,12 @@ public class P01BienvenidaPanel extends JPanel {
     private JButton btnAdminAcceso;
     private JLabel lblMesaBadge;
 
+    /**
+     * Crea la pantalla P01 (bienvenida): la primera que ve el cliente al sentarse.
+     *
+     * @param mainFrame        ventana principal, para navegar
+     * @param kioscoController controlador del kiosco (número de mesa)
+     */
     public P01BienvenidaPanel(MainFrame mainFrame, KioscoController kioscoController) {
         this.mainFrame = mainFrame;
         this.kioscoController = kioscoController;
@@ -32,6 +38,9 @@ public class P01BienvenidaPanel extends JPanel {
         UITheme.addThemeChangeListener(this::refrescarTema);
     }
 
+    /**
+     * Construye la pantalla de bienvenida: logo, título, lista de ventajas, botón para empezar, dibujo decorativo, número de mesa y botón de acceso de personal (siempre pegado a la derecha).
+     */
     private void initUI() {
         removeAll();
         setBorder(BorderFactory.createEmptyBorder(28, 40, 28, 40));
@@ -53,6 +62,11 @@ public class P01BienvenidaPanel extends JPanel {
         logoRow.setMaximumSize(new Dimension(500, 50));
 
         JPanel logoIcon = new JPanel() {
+            /**
+             * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+             *
+             * @param g contexto gráfico de Swing
+             */
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
@@ -138,6 +152,11 @@ public class P01BienvenidaPanel extends JPanel {
         cardDerecha.setBorder(BorderFactory.createEmptyBorder(36, 36, 36, 36));
 
         JPanel visualCenter = new JPanel() {
+            /**
+             * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+             *
+             * @param g contexto gráfico de Swing
+             */
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
@@ -177,6 +196,13 @@ public class P01BienvenidaPanel extends JPanel {
         repaint();
     }
 
+    /**
+     * Crea una fila de ventaja (icono + texto) de la lista de la izquierda.
+     *
+     * @param icon  icono de la ventaja
+     * @param texto texto de la ventaja
+     * @return panel redondeado con la fila
+     */
     private JPanel crearItemBeneficio(Icon icon, String texto) {
         UITheme.RoundedPanel p = new UITheme.RoundedPanel(12, UITheme.getBgSurface());
         p.setLayout(new FlowLayout(FlowLayout.LEFT, 12, 10));
@@ -191,12 +217,20 @@ public class P01BienvenidaPanel extends JPanel {
         return p;
     }
 
+    /**
+     * Vuelve a construir la pantalla con los colores del tema actual. Se llama al cambiar entre modo claro y oscuro.
+     */
     public void refrescarTema() {
         initUI();
         revalidate();
         repaint();
     }
 
+    /**
+     * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+     *
+     * @param g contexto gráfico de Swing
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);

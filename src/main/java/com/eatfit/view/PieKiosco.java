@@ -10,6 +10,7 @@ public class PieKiosco extends JPanel {
 
     private JLabel lblTexto;
 
+    /** Crea el pie de página del kiosco con el aviso legal sobre alérgenos. */
     public PieKiosco() {
         setLayout(new BorderLayout());
         setPreferredSize(new Dimension(1280, 34));
@@ -23,11 +24,19 @@ public class PieKiosco extends JPanel {
         UITheme.addThemeChangeListener(this::refrescarTema);
     }
 
+    /**
+     * Vuelve a construir la pantalla con los colores del tema actual. Se llama al cambiar entre modo claro y oscuro.
+     */
     public void refrescarTema() {
         lblTexto.setForeground(UITheme.getTextMuted());
         repaint();
     }
 
+    /**
+     * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+     *
+     * @param g contexto gráfico de Swing
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);

@@ -32,6 +32,12 @@ public class P06ResumenComandaPanel extends JPanel {
     private JPanel filaYaEnviado;
     private UITheme.RoundedButton btnConfirmar;
 
+    /**
+     * Crea la pantalla P06 (resumen del pedido antes de enviarlo a cocina).
+     *
+     * @param mainFrame        ventana principal, para navegar
+     * @param kioscoController controlador del kiosco (comanda actual)
+     */
     public P06ResumenComandaPanel(MainFrame mainFrame, KioscoController kioscoController) {
         this.mainFrame = mainFrame;
         this.kioscoController = kioscoController;
@@ -42,6 +48,9 @@ public class P06ResumenComandaPanel extends JPanel {
         UITheme.addThemeChangeListener(this::refrescarTema);
     }
 
+    /**
+     * Construye la pantalla: a la izquierda la lista de productos y el aviso de alérgenos; a la derecha los totales (precio, calorías, macros, ya enviado) y el botón confirmar.
+     */
     private void initUI() {
         removeAll();
         setBorder(BorderFactory.createEmptyBorder(18, 32, 18, 32));
@@ -196,6 +205,14 @@ public class P06ResumenComandaPanel extends JPanel {
         cargarContenidoComanda();
     }
 
+    /**
+     * Añade al panel de totales una fila "etiqueta ... valor".
+     *
+     * @param parent     panel donde se añade
+     * @param label      texto de la izquierda
+     * @param initialVal valor inicial
+     * @return etiqueta del valor, para actualizarla después
+     */
     private JLabel crearFilaDetalle(JPanel parent, String label, String initialVal) {
         JPanel row = new JPanel(new BorderLayout());
         row.setOpaque(false);
@@ -216,6 +233,10 @@ public class P06ResumenComandaPanel extends JPanel {
         return v;
     }
 
+    /**
+     * Rellena la lista con los boles y platos de la comanda actual, junta todos sus alérgenos y actualiza los totales.
+     * Si la comanda está vacía, muestra un mensaje y desactiva el botón confirmar.
+     */
     public void cargarContenidoComanda() {
         if (listaItemsPanel == null) return;
         listaItemsPanel.removeAll();
@@ -318,6 +339,13 @@ public class P06ResumenComandaPanel extends JPanel {
         listaItemsPanel.repaint();
     }
 
+    /**
+     * Crea la fila de un bol personalizado: ingredientes, datos nutricionales, precio y botón eliminar.
+     *
+     * @param bol   bol a mostrar
+     * @param index posición en la comanda (para eliminarlo)
+     * @return fila del bol
+     */
     private JPanel crearFilaBol(BolPersonalizado bol, int index) {
         UITheme.RoundedPanel card = new UITheme.RoundedPanel(16, UITheme.getBgSurface());
         card.setLayout(new BorderLayout(14, 0));
@@ -369,6 +397,13 @@ public class P06ResumenComandaPanel extends JPanel {
         return card;
     }
 
+    /**
+     * Crea la fila de un plato fijo: nombre, datos nutricionales, precio y botón eliminar.
+     *
+     * @param plato plato a mostrar
+     * @param index posición en la comanda (para eliminarlo)
+     * @return fila del plato
+     */
     private JPanel crearFilaPlato(PlatoFijo plato, int index) {
         UITheme.RoundedPanel card = new UITheme.RoundedPanel(16, UITheme.getBgSurface());
         card.setLayout(new BorderLayout(14, 0));
@@ -412,6 +447,11 @@ public class P06ResumenComandaPanel extends JPanel {
         return card;
     }
 
+    /**
+     * Muestra la barra "Alérgenos en tu pedido" con todos los alérgenos de la comanda (o la oculta si no hay).
+     *
+     * @param alers alérgenos de todos los productos
+     */
     private void actualizarBannerAlergenos(Set<Alergeno> alers) {
         if (bannerAlergenosMesa == null) return;
         bannerAlergenosMesa.removeAll();
@@ -439,6 +479,10 @@ public class P06ResumenComandaPanel extends JPanel {
         bannerAlergenosMesa.repaint();
     }
 
+    /**
+     * Pide confirmación y envía la comanda a cocina. Si va bien, pasa a P07 (estado del pedido).
+     * Si falta stock u ocurre un error, muestra el mensaje y no cambia de pantalla.
+     */
     private void confirmarPedido() {
         if (kioscoController.getCantidadTotalItems() == 0) {
             UITheme.mostrarMensaje(this, "No puedes confirmar una comanda vacía.", "Aviso", JOptionPane.WARNING_MESSAGE);
@@ -478,11 +522,19 @@ public class P06ResumenComandaPanel extends JPanel {
         }
     }
 
+    /**
+     * Vuelve a construir la pantalla con los colores del tema actual. Se llama al cambiar entre modo claro y oscuro.
+     */
     public void refrescarTema() {
         initUI();
         cargarContenidoComanda();
     }
 
+    /**
+     * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+     *
+     * @param g contexto gráfico de Swing
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);

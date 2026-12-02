@@ -26,6 +26,7 @@ import com.eatfit.service.ComandaService;
  */
 public class KioscoController {
 
+    /** Registro de mensajes (java.util.logging) de esta clase. */
     private static final Logger LOGGER = Logger.getLogger(KioscoController.class.getName());
 
     private final CatalogoService catalogoService;
@@ -39,11 +40,19 @@ public class KioscoController {
     private final Map<Integer, Comanda> comandasActualesPorMesa = new HashMap<>();
     private final Map<Integer, List<Comanda>> comandasEnviadasPorMesa = new HashMap<>();
 
+    /** Crea el controlador con los servicios reales para la mesa 1. */
     public KioscoController() {
         this(new CatalogoService(), new ComandaService(), new AsistenteIAService(),
                 new CalculadoraNutricionalService());
     }
 
+    /**
+     * Crea el controlador recibiendo sus servicios (inyección de dependencias).
+     *
+     * @param catalogoService    servicio de carta
+     * @param comandaService     servicio de comandas
+     * @param asistenteIAService servicio del asistente IA
+     */
     public KioscoController(CatalogoService catalogoService, ComandaService comandaService,
             AsistenteIAService asistenteIAService, CalculadoraNutricionalService calculadoraNutricionalService) {
         this.catalogoService = (catalogoService != null) ? catalogoService : new CatalogoService();
@@ -200,6 +209,7 @@ public class KioscoController {
         LOGGER.info("Sesión de la Mesa " + numeroMesa + " reiniciada y comandas archivadas lógicamente (RN-10).");
     }
 
+    /** @return comandas ya enviadas a cocina por esta mesa en la sesión actual */
     public List<Comanda> getComandasEnviadasMesa() {
         return comandasEnviadasMesa;
     }
@@ -223,6 +233,7 @@ public class KioscoController {
         return Collections.unmodifiableList(comandasEnviadasMesa);
     }
 
+    /** @return última comanda enviada por la mesa, o {@code null} si todavía no ha enviado ninguna */
     public Comanda getUltimaComandaEnviada() {
         if (!comandasEnviadasMesa.isEmpty()) {
             return comandasEnviadasMesa.get(comandasEnviadasMesa.size() - 1);
@@ -230,6 +241,11 @@ public class KioscoController {
         return null;
     }
 
+    /**
+     * Suma el importe de las comandas ya enviadas por la mesa, sin contar las canceladas.
+     *
+     * @return total enviado a cocina en euros
+     */
     public double getTotalAcumuladoMesa() {
         double total = 0.0;
         for (Comanda c : comandasEnviadasMesa) {
@@ -240,6 +256,7 @@ public class KioscoController {
         return total;
     }
 
+    /** @return número de comandas enviadas por la mesa que no están canceladas */
     public int getCantidadComandasActivasMesa() {
         int count = 0;
         for (Comanda c : comandasEnviadasMesa) {
@@ -267,18 +284,27 @@ public class KioscoController {
         return cancelada;
     }
 
+    /** @return total de la mesa: lo ya enviado más la comanda que se está preparando ahora */
     public double getTotalGeneralMesa() {
         return getTotalAcumuladoMesa() + calcularPrecioTotalComanda();
     }
 
+    /** @return comanda en preparación (aún no enviada) de la mesa actual */
     public Comanda getComandaActual() {
         return comandaActual;
     }
 
+    /** @return número de la mesa asignada a esta tablet */
     public int getNumeroMesa() {
         return numeroMesa;
     }
 
+    /**
+     * Cambia la mesa de la tablet guardando el pedido de la mesa anterior, para recuperarlo si se vuelve a ella.
+     *
+     * @param numeroMesa número de la nueva mesa
+     * @throws IllegalArgumentException si el número no es mayor que 0
+     */
     public void setNumeroMesa(int numeroMesa) {
         if (numeroMesa <= 0) {
             throw new IllegalArgumentException("El número de mesa debe ser mayor que 0.");
@@ -292,14 +318,17 @@ public class KioscoController {
         this.comandasEnviadasMesa = this.comandasEnviadasPorMesa.computeIfAbsent(numeroMesa, m -> new ArrayList<>());
     }
 
+    /** @return precio en euros de la comanda en preparación */
     public double calcularPrecioTotalComanda() {
         return (comandaActual != null) ? comandaActual.calcularPrecioTotalComanda() : 0.0;
     }
 
+    /** @return kilocalorías totales de la comanda en preparación */
     public double calcularCaloriasTotalesComanda() {
         return (comandaActual != null) ? comandaActual.calcularCaloriasTotalesComanda() : 0.0;
     }
 
+    /** @return número de productos (boles más platos) de la comanda en preparación */
     public int getCantidadTotalItems() {
         if (comandaActual == null)
             return 0;

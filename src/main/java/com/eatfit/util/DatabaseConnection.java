@@ -14,7 +14,9 @@ import java.util.logging.Logger;
  */
 public final class DatabaseConnection {
 
+    /** Registro de mensajes (java.util.logging) de esta clase. */
     private static final Logger LOGGER = Logger.getLogger(DatabaseConnection.class.getName());
+    /** Clase del driver JDBC de MySQL 8 (mysql-connector-j). */
     private static final String DRIVER_CLASS = "com.mysql.cj.jdbc.Driver";
 
     static {
@@ -27,6 +29,7 @@ public final class DatabaseConnection {
         }
     }
 
+    /** Constructor privado: clase de utilidad con métodos estáticos, no se instancia. */
     private DatabaseConnection() {
         // Clase de utilidad estática
     }

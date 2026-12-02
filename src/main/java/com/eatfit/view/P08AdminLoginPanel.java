@@ -40,6 +40,12 @@ public class P08AdminLoginPanel extends JPanel {
 
     private Timer timerBloqueo;
 
+    /**
+     * Crea la pantalla P08 (acceso del personal con PIN).
+     *
+     * @param mainFrame       ventana principal, para navegar
+     * @param adminController controlador de administración (login y bloqueo)
+     */
     public P08AdminLoginPanel(MainFrame mainFrame, AdminController adminController) {
         this.mainFrame = mainFrame;
         this.adminController = adminController;
@@ -50,6 +56,9 @@ public class P08AdminLoginPanel extends JPanel {
         UITheme.addThemeChangeListener(this::refrescarTema);
     }
 
+    /**
+     * Construye la pantalla: barra lateral verde con el logo a la izquierda; a la derecha el selector de usuario, los puntos del PIN, el teclado numérico y el botón volver.
+     */
     private void initUI() {
         removeAll();
 
@@ -71,6 +80,11 @@ public class P08AdminLoginPanel extends JPanel {
         logoRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JPanel logoIcon = new JPanel() {
+            /**
+             * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+             *
+             * @param g contexto gráfico de Swing
+             */
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
@@ -219,6 +233,12 @@ public class P08AdminLoginPanel extends JPanel {
         verificarBloqueo();
     }
 
+    /**
+     * Procesa una tecla del teclado numérico: un número lo añade al PIN (máximo 12 cifras), "C" borra el último y "ENTRAR" intenta entrar.
+     * Si el acceso está bloqueado, no hace nada.
+     *
+     * @param t tecla pulsada
+     */
     private void procesarTecla(String t) {
         if (adminController.estaBloqueado()) {
             verificarBloqueo();
@@ -240,6 +260,7 @@ public class P08AdminLoginPanel extends JPanel {
         actualizarPinDisplay();
     }
 
+    /** Pinta un punto relleno por cada número escrito del PIN (el PIN nunca se muestra). */
     private void actualizarPinDisplay() {
         if (pinIngresado.length() == 0) {
             lblPinDisplay.setText("○ ○ ○ ○");
@@ -252,6 +273,10 @@ public class P08AdminLoginPanel extends JPanel {
         }
     }
 
+    /**
+     * Intenta iniciar sesión con el usuario y el PIN escritos. Si es correcto, abre P09 (panel de administración).
+     * Si falla, muestra "Credenciales incorrectas"; tras 3 fallos seguidos, bloquea el teclado durante un tiempo.
+     */
     private void ejecutarLogin() {
         if (pinIngresado.length() == 0) {
             lblError.setText("Introduce tu PIN.");
@@ -279,6 +304,9 @@ public class P08AdminLoginPanel extends JPanel {
         }
     }
 
+    /**
+     * Comprueba si el acceso está bloqueado por intentos fallidos: si lo está, arranca la cuenta atrás; si no, reactiva el teclado.
+     */
     private void verificarBloqueo() {
         if (adminController.estaBloqueado()) {
             iniciarContadorBloqueo();
@@ -288,6 +316,9 @@ public class P08AdminLoginPanel extends JPanel {
         }
     }
 
+    /**
+     * Desactiva el teclado y muestra cada segundo el tiempo que falta para poder volver a intentarlo.
+     */
     private void iniciarContadorBloqueo() {
         habilitarTeclado(false);
         if (timerBloqueo != null && timerBloqueo.isRunning()) {
@@ -307,6 +338,11 @@ public class P08AdminLoginPanel extends JPanel {
         timerBloqueo.start();
     }
 
+    /**
+     * Activa o desactiva todas las teclas del teclado numérico.
+     *
+     * @param habilitar {@code true} para activarlas
+     */
     private void habilitarTeclado(boolean habilitar) {
         if (keypadGrid != null) {
             for (Component c : keypadGrid.getComponents()) {
@@ -315,15 +351,24 @@ public class P08AdminLoginPanel extends JPanel {
         }
     }
 
+    /** Borra el PIN escrito (al entrar o salir de la pantalla). */
     public void limpiarPin() {
         pinIngresado.setLength(0);
         actualizarPinDisplay();
     }
 
+    /**
+     * Vuelve a construir la pantalla con los colores del tema actual. Se llama al cambiar entre modo claro y oscuro.
+     */
     public void refrescarTema() {
         initUI();
     }
 
+    /**
+     * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+     *
+     * @param g contexto gráfico de Swing
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);

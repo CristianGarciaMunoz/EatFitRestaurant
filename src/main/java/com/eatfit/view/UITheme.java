@@ -15,71 +15,130 @@ import java.util.List;
  */
 public final class UITheme {
 
+    /** Indica si está activo el modo oscuro. */
     private static boolean darkMode = false;
+    /** Acciones a ejecutar cuando cambia el tema (cada pantalla registra su {@code refrescarTema}). */
     private static final List<Runnable> THEME_LISTENERS = new ArrayList<>();
 
     // Paleta Modo Claro
+    /** Modo claro: fondo general de las pantallas. */
     public static final Color CL_BG_CANVAS = Color.decode("#F8F7F2");
+    /** Modo claro: fondo de tarjetas y paneles. */
     public static final Color CL_BG_SURFACE = Color.decode("#FFFFFF");
+    /** Modo claro: fondo alternativo (campos de texto, filas alternas de tablas). */
     public static final Color CL_BG_SURFACE_ALT = Color.decode("#F1EFE8");
+    /** Modo claro: verde salvia suave para resaltar elementos seleccionados. */
     public static final Color CL_BG_SAGE_SOFT = Color.decode("#E8EFE6");
+    /** Modo claro: verde principal de la marca (botones principales, barra lateral). */
     public static final Color CL_BRAND_PRIMARY = Color.decode("#1B4332");
+    /** Modo claro: verde de la marca al pasar el ratón por encima. */
     public static final Color CL_BRAND_HOVER = Color.decode("#2D5A43");
+    /** Modo claro: verde lima de acento (botones destacados). */
     public static final Color CL_ACCENT_LIME = Color.decode("#DDF093");
+    /** Modo claro: texto sobre el verde lima. */
     public static final Color CL_ACCENT_LIME_TEXT = Color.decode("#1B4332");
+    /** Modo claro: texto principal. */
     public static final Color CL_TEXT_PRIMARY = Color.decode("#1C2520");
+    /** Modo claro: texto secundario. */
     public static final Color CL_TEXT_SECONDARY = Color.decode("#636E68");
+    /** Modo claro: texto apagado (ayudas, textos desactivados). */
     public static final Color CL_TEXT_MUTED = Color.decode("#8E9892");
+    /** Modo claro: bordes finos de tarjetas y campos. */
     public static final Color CL_BORDER_SUBTLE = Color.decode("#E4E2DA");
+    /** Modo claro: color de las proteínas en barras y etiquetas. */
     public static final Color CL_MACRO_PROTEIN = Color.decode("#1E4632");
+    /** Modo claro: color de los carbohidratos en barras y etiquetas. */
     public static final Color CL_MACRO_CARBS = Color.decode("#D9822B");
+    /** Modo claro: color de las grasas en barras y etiquetas. */
     public static final Color CL_MACRO_FATS = Color.decode("#9FB846");
+    /** Modo claro: fondo de los avisos (advertencia). */
     public static final Color CL_ALERT_WARN_BG = Color.decode("#FDF1DF");
+    /** Modo claro: texto e icono de los avisos (advertencia). */
     public static final Color CL_ALERT_WARN_FG = Color.decode("#9A5B13");
+    /** Modo claro: fondo de los errores. */
     public static final Color CL_ALERT_ERR_BG = Color.decode("#FCECE8");
+    /** Modo claro: texto e icono de los errores. */
     public static final Color CL_ALERT_ERR_FG = Color.decode("#B83A24");
+    /** Modo claro: fondo de los mensajes de éxito. */
     public static final Color CL_ALERT_OK_BG = Color.decode("#E6F2EA");
+    /** Modo claro: texto e icono de los mensajes de éxito. */
     public static final Color CL_ALERT_OK_FG = Color.decode("#1E6B3B");
 
     // Paleta Modo Oscuro (Negro / Gris Carbón elegante con acento esmeralda oscuro)
+    /** Modo oscuro: fondo general de las pantallas. */
     public static final Color DK_BG_CANVAS = Color.decode("#121212");
+    /** Modo oscuro: fondo de tarjetas y paneles. */
     public static final Color DK_BG_SURFACE = Color.decode("#1E1E1E");
+    /** Modo oscuro: fondo alternativo (campos de texto, filas alternas de tablas). */
     public static final Color DK_BG_SURFACE_ALT = Color.decode("#282828");
+    /** Modo oscuro: verde salvia suave para resaltar elementos seleccionados. */
     public static final Color DK_BG_SAGE_SOFT = Color.decode("#1A2E23");
+    /** Modo oscuro: verde principal de la marca (botones principales, barra lateral). */
     public static final Color DK_BRAND_PRIMARY = Color.decode("#2E7D5B");
+    /** Modo oscuro: verde de la marca al pasar el ratón por encima. */
     public static final Color DK_BRAND_HOVER = Color.decode("#3A966E");
+    /** Modo oscuro: verde lima de acento (botones destacados). */
     public static final Color DK_ACCENT_LIME = Color.decode("#DDF093");
+    /** Modo oscuro: texto sobre el verde lima. */
     public static final Color DK_ACCENT_LIME_TEXT = Color.decode("#121212");
+    /** Modo oscuro: texto principal. */
     public static final Color DK_TEXT_PRIMARY = Color.decode("#F2F2F2");
+    /** Modo oscuro: texto secundario. */
     public static final Color DK_TEXT_SECONDARY = Color.decode("#B0B0B0");
+    /** Modo oscuro: texto apagado (ayudas, textos desactivados). */
     public static final Color DK_TEXT_MUTED = Color.decode("#7A7A7A");
+    /** Modo oscuro: bordes finos de tarjetas y campos. */
     public static final Color DK_BORDER_SUBTLE = Color.decode("#333333");
+    /** Modo oscuro: color de las proteínas en barras y etiquetas. */
     public static final Color DK_MACRO_PROTEIN = Color.decode("#4CAF7D");
+    /** Modo oscuro: color de los carbohidratos en barras y etiquetas. */
     public static final Color DK_MACRO_CARBS = Color.decode("#F09D46");
+    /** Modo oscuro: color de las grasas en barras y etiquetas. */
     public static final Color DK_MACRO_FATS = Color.decode("#BDD658");
+    /** Modo oscuro: fondo de los avisos (advertencia). */
     public static final Color DK_ALERT_WARN_BG = Color.decode("#2E2314");
+    /** Modo oscuro: texto e icono de los avisos (advertencia). */
     public static final Color DK_ALERT_WARN_FG = Color.decode("#F5B96B");
+    /** Modo oscuro: fondo de los errores. */
     public static final Color DK_ALERT_ERR_BG = Color.decode("#301A17");
+    /** Modo oscuro: texto e icono de los errores. */
     public static final Color DK_ALERT_ERR_FG = Color.decode("#F28472");
+    /** Modo oscuro: fondo de los mensajes de éxito. */
     public static final Color DK_ALERT_OK_BG = Color.decode("#172E22");
+    /** Modo oscuro: texto e icono de los mensajes de éxito. */
     public static final Color DK_ALERT_OK_FG = Color.decode("#68D391");
 
     // Tipografías
+    /** Fuente de títulos muy grandes (32 px, negrita). */
     public static final Font FONT_TITLE_XL = new Font("Segoe UI", Font.BOLD, 32);
+    /** Fuente de títulos grandes (22 px, negrita). */
     public static final Font FONT_TITLE_LG = new Font("Segoe UI", Font.BOLD, 22);
+    /** Fuente de títulos medianos (17 px, negrita). */
     public static final Font FONT_TITLE_MD = new Font("Segoe UI", Font.BOLD, 17);
+    /** Fuente de texto normal en negrita (14 px). */
     public static final Font FONT_BODY_BOLD = new Font("Segoe UI", Font.BOLD, 14);
+    /** Fuente de texto normal (14 px). */
     public static final Font FONT_BODY = new Font("Segoe UI", Font.PLAIN, 14);
+    /** Fuente pequeña en negrita (12 px). */
     public static final Font FONT_SMALL_BOLD = new Font("Segoe UI", Font.BOLD, 12);
+    /** Fuente pequeña (12 px). */
     public static final Font FONT_SMALL = new Font("Segoe UI", Font.PLAIN, 12);
+    /** Fuente muy pequeña para etiquetas (10 px). */
     public static final Font FONT_MICRO = new Font("Segoe UI", Font.PLAIN, 10);
 
+    /** Constructor privado: clase de utilidad con métodos estáticos, no se instancia. */
     private UITheme() {}
 
+    /** @return {@code true} si está activo el modo oscuro */
     public static boolean isDarkMode() {
         return darkMode;
     }
 
+    /**
+     * Activa o desactiva el modo oscuro. Si cambia, actualiza los colores de Swing y avisa a todas las pantallas.
+     *
+     * @param dark {@code true} para modo oscuro
+     */
     public static void setDarkMode(boolean dark) {
         if (darkMode != dark) {
             darkMode = dark;
@@ -88,12 +147,20 @@ public final class UITheme {
         }
     }
 
+    /**
+     * Ajusta los colores por defecto de Swing ({@code UIManager}) al tema actual, para que los diálogos estándar también cambien de color.
+     */
     public static void actualizarUIManager() {
         UIManager.put("OptionPane.background", getBgSurface());
         UIManager.put("Panel.background", getBgSurface());
         UIManager.put("OptionPane.messageForeground", getTextPrimary());
     }
 
+    /**
+     * Aplica el estilo del tema a un campo de texto (fondo, texto, cursor y borde).
+     *
+     * @param campo campo a estilizar; si es {@code null} no hace nada
+     */
     public static void estilizarCampoTexto(javax.swing.text.JTextComponent campo) {
         if (campo == null) return;
         campo.setBackground(getBgSurfaceAlt());
@@ -101,9 +168,19 @@ public final class UITheme {
         campo.setCaretColor(getTextPrimary());
     }
 
+    /**
+     * Aplica el estilo del tema a un selector numérico ({@code JSpinner}), con flechas propias dibujadas a mano.
+     *
+     * @param spinner selector a estilizar; si es {@code null} no hace nada
+     */
     public static void estilizarSpinner(JSpinner spinner) {
         if (spinner == null) return;
         spinner.setUI(new javax.swing.plaf.basic.BasicSpinnerUI() {
+            /**
+             * Crea la flecha de subir del selector numérico.
+             *
+             * @return botón de flecha hacia arriba
+             */
             @Override
             protected Component createNextButton() {
                 JButton btn = crearBotonFlechaSpinner("▲");
@@ -111,6 +188,11 @@ public final class UITheme {
                 return btn;
             }
 
+            /**
+             * Crea la flecha de bajar del selector numérico.
+             *
+             * @return botón de flecha hacia abajo
+             */
             @Override
             protected Component createPreviousButton() {
                 JButton btn = crearBotonFlechaSpinner("▼");
@@ -129,9 +211,20 @@ public final class UITheme {
         }
     }
 
+    /**
+     * Crea un botón de flecha (▲ o ▼) pintado a mano para spinners y desplegables.
+     *
+     * @param simbolo "▲" o "▼"
+     * @return botón de flecha
+     */
     private static JButton crearBotonFlechaSpinner(String simbolo) {
         boolean esArriba = "▲".equals(simbolo);
         JButton btn = new JButton(simbolo) {
+            /**
+             * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+             *
+             * @param g contexto gráfico de Swing
+             */
             @Override
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -183,20 +276,42 @@ public final class UITheme {
         return btn;
     }
 
+    /**
+     * Aplica el estilo del tema a un desplegable ({@code JComboBox}): fondo, flecha y lista de opciones.
+     *
+     * @param combo desplegable a estilizar; si es {@code null} no hace nada
+     */
     public static void estilizarCombo(JComboBox<?> combo) {
         if (combo == null) return;
         combo.setUI(new javax.swing.plaf.basic.BasicComboBoxUI() {
+            /**
+             * Usa la flecha propia del tema en lugar de la de Swing.
+             *
+             * @return botón de flecha hacia abajo
+             */
             @Override
             protected JButton createArrowButton() {
                 return crearBotonFlechaSpinner("▼");
             }
 
+            /**
+             * Pinta el fondo del valor seleccionado con el color del tema.
+             *
+             * @param g        contexto gráfico
+             * @param bounds   zona a pintar
+             * @param hasFocus si el desplegable tiene el foco
+             */
             @Override
             public void paintCurrentValueBackground(Graphics g, Rectangle bounds, boolean hasFocus) {
                 g.setColor(getBgSurfaceAlt());
                 g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
             }
 
+            /**
+             * Crea la lista desplegable con los colores del tema.
+             *
+             * @return lista emergente del desplegable
+             */
             @Override
             protected javax.swing.plaf.basic.ComboPopup createPopup() {
                 javax.swing.plaf.basic.BasicComboPopup popup = new javax.swing.plaf.basic.BasicComboPopup(comboBox);
@@ -214,6 +329,11 @@ public final class UITheme {
         combo.setForeground(getTextPrimary());
         combo.setBorder(BorderFactory.createLineBorder(getBorderSubtle(), 1));
         combo.setRenderer(new DefaultListCellRenderer() {
+            /**
+             * Pinta cada opción de la lista desplegable, resaltando la seleccionada con el verde de la marca.
+             *
+             * @return etiqueta pintada para esa opción
+             */
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value, int index,
                                                           boolean isSelected, boolean cellHasFocus) {
@@ -232,6 +352,11 @@ public final class UITheme {
         });
     }
 
+    /**
+     * Recorre un contenedor y todos sus hijos aplicando los colores del tema actual.
+     *
+     * @param cont contenedor raíz
+     */
     public static void aplicarTemaContenedor(Container cont) {
         if (cont == null) return;
         cont.setBackground(getBgCanvas());
@@ -265,16 +390,25 @@ public final class UITheme {
         }
     }
 
+    /** Cambia entre modo claro y modo oscuro. */
     public static void toggleDarkMode() {
         setDarkMode(!darkMode);
     }
 
+    /**
+     * Registra una acción que se ejecutará cada vez que cambie el tema.
+     *
+     * @param listener acción a ejecutar (normalmente {@code refrescarTema} de una pantalla)
+     */
     public static void addThemeChangeListener(Runnable listener) {
         if (listener != null) {
             THEME_LISTENERS.add(listener);
         }
     }
 
+    /**
+     * Ejecuta todas las acciones registradas tras un cambio de tema. Si una falla, sigue con las demás.
+     */
     private static void notificarCambioTema() {
         for (Runnable r : new ArrayList<>(THEME_LISTENERS)) {
             try {
@@ -286,46 +420,95 @@ public final class UITheme {
     }
 
     // Getters dinámicos de colores
+    /** @return color de fondo general de las pantallas, según el tema activo */
     public static Color getBgCanvas() { return darkMode ? DK_BG_CANVAS : CL_BG_CANVAS; }
+    /** @return color de fondo de tarjetas y paneles, según el tema activo */
     public static Color getBgSurface() { return darkMode ? DK_BG_SURFACE : CL_BG_SURFACE; }
+    /**
+     * @return color de fondo alternativo (campos de texto, filas alternas de tablas), según el tema activo
+     */
     public static Color getBgSurfaceAlt() { return darkMode ? DK_BG_SURFACE_ALT : CL_BG_SURFACE_ALT; }
+    /**
+     * @return color de verde salvia suave para resaltar elementos seleccionados, según el tema activo
+     */
     public static Color getBgSageSoft() { return darkMode ? DK_BG_SAGE_SOFT : CL_BG_SAGE_SOFT; }
+    /**
+     * @return color de verde principal de la marca (botones principales, barra lateral), según el tema activo
+     */
     public static Color getBrandPrimary() { return darkMode ? DK_BRAND_PRIMARY : CL_BRAND_PRIMARY; }
+    /** @return color de verde de la marca al pasar el ratón por encima, según el tema activo */
     public static Color getBrandHover() { return darkMode ? DK_BRAND_HOVER : CL_BRAND_HOVER; }
+    /** @return color de verde lima de acento (botones destacados), según el tema activo */
     public static Color getAccentLime() { return darkMode ? DK_ACCENT_LIME : CL_ACCENT_LIME; }
+    /** @return color de texto sobre el verde lima, según el tema activo */
     public static Color getAccentLimeText() { return darkMode ? DK_ACCENT_LIME_TEXT : CL_ACCENT_LIME_TEXT; }
+    /** @return color de texto principal, según el tema activo */
     public static Color getTextPrimary() { return darkMode ? DK_TEXT_PRIMARY : CL_TEXT_PRIMARY; }
+    /** @return color de texto secundario, según el tema activo */
     public static Color getTextSecondary() { return darkMode ? DK_TEXT_SECONDARY : CL_TEXT_SECONDARY; }
+    /** @return color de texto apagado (ayudas, textos desactivados), según el tema activo */
     public static Color getTextMuted() { return darkMode ? DK_TEXT_MUTED : CL_TEXT_MUTED; }
+    /** @return color de bordes finos de tarjetas y campos, según el tema activo */
     public static Color getBorderSubtle() { return darkMode ? DK_BORDER_SUBTLE : CL_BORDER_SUBTLE; }
+    /** @return color de color de las proteínas en barras y etiquetas, según el tema activo */
     public static Color getMacroProtein() { return darkMode ? DK_MACRO_PROTEIN : CL_MACRO_PROTEIN; }
+    /** @return color de color de los carbohidratos en barras y etiquetas, según el tema activo */
     public static Color getMacroCarbs() { return darkMode ? DK_MACRO_CARBS : CL_MACRO_CARBS; }
+    /** @return color de color de las grasas en barras y etiquetas, según el tema activo */
     public static Color getMacroFats() { return darkMode ? DK_MACRO_FATS : CL_MACRO_FATS; }
+    /** @return color de fondo de los avisos (advertencia), según el tema activo */
     public static Color getAlertWarnBg() { return darkMode ? DK_ALERT_WARN_BG : CL_ALERT_WARN_BG; }
+    /** @return color de texto e icono de los avisos (advertencia), según el tema activo */
     public static Color getAlertWarnFg() { return darkMode ? DK_ALERT_WARN_FG : CL_ALERT_WARN_FG; }
+    /** @return color de fondo de los errores, según el tema activo */
     public static Color getAlertErrBg() { return darkMode ? DK_ALERT_ERR_BG : CL_ALERT_ERR_BG; }
+    /** @return color de texto e icono de los errores, según el tema activo */
     public static Color getAlertErrFg() { return darkMode ? DK_ALERT_ERR_FG : CL_ALERT_ERR_FG; }
+    /** @return color de fondo de los mensajes de éxito, según el tema activo */
     public static Color getAlertOkBg() { return darkMode ? DK_ALERT_OK_BG : CL_ALERT_OK_BG; }
+    /** @return color de texto e icono de los mensajes de éxito, según el tema activo */
     public static Color getAlertOkFg() { return darkMode ? DK_ALERT_OK_FG : CL_ALERT_OK_FG; }
 
     // ========================================================
     // Componentes Gráficos Reutilizables
     // ========================================================
 
+    /**
+     * Panel con esquinas redondeadas y borde opcional. Se usa para tarjetas, cajas y diálogos de toda la app.
+     */
     public static class RoundedPanel extends JPanel {
         private int cornerRadius;
         private Color customBg;
         private Color customBorder;
         private boolean drawBorder;
 
+        /**
+         * Crea un panel redondeado con los colores del tema.
+         *
+         * @param radius radio de las esquinas en píxeles
+         */
         public RoundedPanel(int radius) {
             this(radius, null, null, true);
         }
 
+        /**
+         * Crea un panel redondeado con un color de fondo propio.
+         *
+         * @param radius   radio de las esquinas
+         * @param customBg color de fondo ({@code null} usa el del tema)
+         */
         public RoundedPanel(int radius, Color customBg) {
             this(radius, customBg, null, true);
         }
 
+        /**
+         * Crea un panel redondeado con fondo y borde propios.
+         *
+         * @param radius       radio de las esquinas
+         * @param customBg     color de fondo ({@code null} usa el del tema)
+         * @param customBorder color del borde ({@code null} usa el del tema)
+         * @param drawBorder   si se dibuja el borde
+         */
         public RoundedPanel(int radius, Color customBg, Color customBorder, boolean drawBorder) {
             this.cornerRadius = radius;
             this.customBg = customBg;
@@ -334,11 +517,21 @@ public final class UITheme {
             setOpaque(false);
         }
 
+        /**
+         * Cambia el color de fondo del panel y lo repinta.
+         *
+         * @param bg nuevo color de fondo
+         */
         public void setCustomBg(Color bg) {
             this.customBg = bg;
             repaint();
         }
 
+        /**
+         * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+         *
+         * @param g contexto gráfico de Swing
+         */
         @Override
         protected void paintComponent(Graphics g) {
             super.paintComponent(g);
@@ -359,7 +552,11 @@ public final class UITheme {
         }
     }
 
+    /**
+     * Botón con esquinas redondeadas y efecto al pasar el ratón y al pulsar. Su aspecto depende del {@link ButtonStyle}.
+     */
     public static class RoundedButton extends JButton {
+        /** Estilos de botón: principal, secundario, lima, contorno, peligro (rojo) y pestaña activa. */
         public enum ButtonStyle {
             PRIMARY,
             SECONDARY,
@@ -374,18 +571,46 @@ public final class UITheme {
         private boolean hovered = false;
         private boolean pressed = false;
 
+        /**
+         * Crea un botón con texto y radio por defecto (16 px).
+         *
+         * @param text  texto del botón
+         * @param style estilo visual
+         */
         public RoundedButton(String text, ButtonStyle style) {
             this(text, null, style, 16);
         }
 
+        /**
+         * Crea un botón con texto.
+         *
+         * @param text   texto del botón
+         * @param style  estilo visual
+         * @param radius radio de las esquinas
+         */
         public RoundedButton(String text, ButtonStyle style, int radius) {
             this(text, null, style, radius);
         }
 
+        /**
+         * Crea un botón solo con icono.
+         *
+         * @param icon   icono
+         * @param style  estilo visual
+         * @param radius radio de las esquinas
+         */
         public RoundedButton(Icon icon, ButtonStyle style, int radius) {
             this(null, icon, style, radius);
         }
 
+        /**
+         * Crea un botón con texto e icono y registra los efectos de ratón (hover y pulsado).
+         *
+         * @param text   texto del botón (puede ser {@code null})
+         * @param icon   icono (puede ser {@code null})
+         * @param style  estilo visual
+         * @param radius radio de las esquinas
+         */
         public RoundedButton(String text, Icon icon, ButtonStyle style, int radius) {
             super(text, icon);
             this.style = style;
@@ -398,6 +623,11 @@ public final class UITheme {
             setFont(FONT_BODY_BOLD);
 
             addMouseListener(new MouseAdapter() {
+                /**
+                 * Activa el efecto hover al entrar el ratón.
+                 *
+                 * @param e evento de ratón
+                 */
                 @Override
                 public void mouseEntered(MouseEvent e) {
                     if (isEnabled()) {
@@ -406,6 +636,11 @@ public final class UITheme {
                     }
                 }
 
+                /**
+                 * Quita los efectos al salir el ratón.
+                 *
+                 * @param e evento de ratón
+                 */
                 @Override
                 public void mouseExited(MouseEvent e) {
                     hovered = false;
@@ -413,6 +648,11 @@ public final class UITheme {
                     repaint();
                 }
 
+                /**
+                 * Activa el efecto de pulsado.
+                 *
+                 * @param e evento de ratón
+                 */
                 @Override
                 public void mousePressed(MouseEvent e) {
                     if (isEnabled()) {
@@ -421,6 +661,11 @@ public final class UITheme {
                     }
                 }
 
+                /**
+                 * Quita el efecto de pulsado al soltar.
+                 *
+                 * @param e evento de ratón
+                 */
                 @Override
                 public void mouseReleased(MouseEvent e) {
                     pressed = false;
@@ -429,11 +674,21 @@ public final class UITheme {
             });
         }
 
+        /**
+         * Cambia el estilo del botón (por ejemplo, para marcar la pestaña activa) y lo repinta.
+         *
+         * @param style nuevo estilo
+         */
         public void setStyle(ButtonStyle style) {
             this.style = style;
             repaint();
         }
 
+        /**
+         * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+         *
+         * @param g contexto gráfico de Swing
+         */
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
@@ -528,8 +783,23 @@ public final class UITheme {
     // ICONOS VECTORIALES GRAPHICS2D (Sin emojis Unicode)
     // ========================================================
 
+    /**
+     * Icono de sol (modo claro) o luna (modo oscuro) para el botón de cambio de tema.
+     *
+     * @param size tamaño en píxeles
+     * @param dark {@code true} dibuja la luna
+     * @return icono
+     */
     public static Icon createSunMoonIcon(int size, boolean dark) {
         return new Icon() {
+            /**
+             * Dibuja el icono con Graphics2D (formas vectoriales, sin imágenes ni emojis).
+             *
+             * @param c componente que contiene el icono
+             * @param g contexto gráfico
+             * @param x posición horizontal
+             * @param y posición vertical
+             */
             @Override
             public void paintIcon(Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -566,8 +836,23 @@ public final class UITheme {
         };
     }
 
+    /**
+     * Icono de candado (acceso de personal).
+     *
+     * @param size  tamaño en píxeles
+     * @param color color ({@code null} usa el del texto)
+     * @return icono
+     */
     public static Icon createLockIcon(int size, Color color) {
         return new Icon() {
+            /**
+             * Dibuja el icono con Graphics2D (formas vectoriales, sin imágenes ni emojis).
+             *
+             * @param c componente que contiene el icono
+             * @param g contexto gráfico
+             * @param x posición horizontal
+             * @param y posición vertical
+             */
             @Override
             public void paintIcon(Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -602,8 +887,23 @@ public final class UITheme {
         };
     }
 
+    /**
+     * Icono de hoja (alimentación saludable).
+     *
+     * @param size  tamaño en píxeles
+     * @param color color ({@code null} usa el de la marca)
+     * @return icono
+     */
     public static Icon createLeafIcon(int size, Color color) {
         return new Icon() {
+            /**
+             * Dibuja el icono con Graphics2D (formas vectoriales, sin imágenes ni emojis).
+             *
+             * @param c componente que contiene el icono
+             * @param g contexto gráfico
+             * @param x posición horizontal
+             * @param y posición vertical
+             */
             @Override
             public void paintIcon(Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -629,8 +929,23 @@ public final class UITheme {
         };
     }
 
+    /**
+     * Icono de bol (crear bol personalizado).
+     *
+     * @param size  tamaño en píxeles
+     * @param color color ({@code null} usa el de la marca)
+     * @return icono
+     */
     public static Icon createBowlIcon(int size, Color color) {
         return new Icon() {
+            /**
+             * Dibuja el icono con Graphics2D (formas vectoriales, sin imágenes ni emojis).
+             *
+             * @param c componente que contiene el icono
+             * @param g contexto gráfico
+             * @param x posición horizontal
+             * @param y posición vertical
+             */
             @Override
             public void paintIcon(Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -666,6 +981,14 @@ public final class UITheme {
      */
     public static Icon crearIconoBolSaludable(int size) {
         return new Icon() {
+            /**
+             * Dibuja el icono con Graphics2D (formas vectoriales, sin imágenes ni emojis).
+             *
+             * @param c componente que contiene el icono
+             * @param g contexto gráfico
+             * @param x posición horizontal
+             * @param y posición vertical
+             */
             @Override
             public void paintIcon(Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -727,6 +1050,14 @@ public final class UITheme {
      */
     public static Icon crearIconoCategoriaIngrediente(String categoria, int size) {
         return new Icon() {
+            /**
+             * Dibuja el icono con Graphics2D (formas vectoriales, sin imágenes ni emojis).
+             *
+             * @param c componente que contiene el icono
+             * @param g contexto gráfico
+             * @param x posición horizontal
+             * @param y posición vertical
+             */
             @Override
             public void paintIcon(Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -816,8 +1147,23 @@ public final class UITheme {
         };
     }
 
+    /**
+     * Icono de chip (asistente de inteligencia artificial).
+     *
+     * @param size  tamaño en píxeles
+     * @param color color ({@code null} usa el de la marca)
+     * @return icono
+     */
     public static Icon createChipAiIcon(int size, Color color) {
         return new Icon() {
+            /**
+             * Dibuja el icono con Graphics2D (formas vectoriales, sin imágenes ni emojis).
+             *
+             * @param c componente que contiene el icono
+             * @param g contexto gráfico
+             * @param x posición horizontal
+             * @param y posición vertical
+             */
             @Override
             public void paintIcon(Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -849,8 +1195,23 @@ public final class UITheme {
         };
     }
 
+    /**
+     * Icono de papelera (eliminar).
+     *
+     * @param size  tamaño en píxeles
+     * @param color color ({@code null} usa el rojo de error)
+     * @return icono
+     */
     public static Icon createTrashIcon(int size, Color color) {
         return new Icon() {
+            /**
+             * Dibuja el icono con Graphics2D (formas vectoriales, sin imágenes ni emojis).
+             *
+             * @param c componente que contiene el icono
+             * @param g contexto gráfico
+             * @param x posición horizontal
+             * @param y posición vertical
+             */
             @Override
             public void paintIcon(Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -880,8 +1241,23 @@ public final class UITheme {
         };
     }
 
+    /**
+     * Icono de lápiz (editar).
+     *
+     * @param size  tamaño en píxeles
+     * @param color color ({@code null} usa el del texto)
+     * @return icono
+     */
     public static Icon createPencilIcon(int size, Color color) {
         return new Icon() {
+            /**
+             * Dibuja el icono con Graphics2D (formas vectoriales, sin imágenes ni emojis).
+             *
+             * @param c componente que contiene el icono
+             * @param g contexto gráfico
+             * @param x posición horizontal
+             * @param y posición vertical
+             */
             @Override
             public void paintIcon(Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -900,8 +1276,23 @@ public final class UITheme {
         };
     }
 
+    /**
+     * Icono de visto bueno (confirmación o éxito).
+     *
+     * @param size  tamaño en píxeles
+     * @param color color ({@code null} usa el verde de éxito)
+     * @return icono
+     */
     public static Icon createCheckIcon(int size, Color color) {
         return new Icon() {
+            /**
+             * Dibuja el icono con Graphics2D (formas vectoriales, sin imágenes ni emojis).
+             *
+             * @param c componente que contiene el icono
+             * @param g contexto gráfico
+             * @param x posición horizontal
+             * @param y posición vertical
+             */
             @Override
             public void paintIcon(Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -919,8 +1310,23 @@ public final class UITheme {
         };
     }
 
+    /**
+     * Icono de advertencia (triángulo con exclamación).
+     *
+     * @param size  tamaño en píxeles
+     * @param color color ({@code null} usa el de aviso)
+     * @return icono
+     */
     public static Icon createAlertIcon(int size, Color color) {
         return new Icon() {
+            /**
+             * Dibuja el icono con Graphics2D (formas vectoriales, sin imágenes ni emojis).
+             *
+             * @param c componente que contiene el icono
+             * @param g contexto gráfico
+             * @param x posición horizontal
+             * @param y posición vertical
+             */
             @Override
             public void paintIcon(Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -945,8 +1351,23 @@ public final class UITheme {
         };
     }
 
+    /**
+     * Icono de flecha circular (actualizar datos).
+     *
+     * @param size  tamaño en píxeles
+     * @param color color ({@code null} usa el del texto)
+     * @return icono
+     */
     public static Icon createRefreshIcon(int size, Color color) {
         return new Icon() {
+            /**
+             * Dibuja el icono con Graphics2D (formas vectoriales, sin imágenes ni emojis).
+             *
+             * @param c componente que contiene el icono
+             * @param g contexto gráfico
+             * @param x posición horizontal
+             * @param y posición vertical
+             */
             @Override
             public void paintIcon(Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -969,8 +1390,23 @@ public final class UITheme {
         };
     }
 
+    /**
+     * Icono de rayo (energía o calorías).
+     *
+     * @param size  tamaño en píxeles
+     * @param color color ({@code null} usa el de carbohidratos)
+     * @return icono
+     */
     public static Icon createBoltIcon(int size, Color color) {
         return new Icon() {
+            /**
+             * Dibuja el icono con Graphics2D (formas vectoriales, sin imágenes ni emojis).
+             *
+             * @param c componente que contiene el icono
+             * @param g contexto gráfico
+             * @param x posición horizontal
+             * @param y posición vertical
+             */
             @Override
             public void paintIcon(Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -1070,6 +1506,17 @@ public final class UITheme {
         return iconos;
     }
 
+    /**
+     * Dibuja un círculo de color con las iniciales dentro (avatar de los platos sin imagen).
+     *
+     * @param g2       contexto gráfico
+     * @param initials iniciales a mostrar
+     * @param x        posición horizontal
+     * @param y        posición vertical
+     * @param size     diámetro del círculo
+     * @param bg       color del círculo
+     * @param fg       color de las letras
+     */
     public static void drawInitialsAvatar(Graphics2D g2, String initials, int x, int y, int size, Color bg, Color fg) {
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2.setColor(bg);
@@ -1087,6 +1534,14 @@ public final class UITheme {
     // DIÁLOGOS MODALES PERSONALIZADOS (Estilo EatFit Claro / Oscuro)
     // ========================================================
 
+    /**
+     * Muestra un mensaje en un diálogo propio con el estilo de la app (sustituye a {@code JOptionPane.showMessageDialog}).
+     *
+     * @param parent  componente sobre el que se centra el diálogo
+     * @param mensaje texto del mensaje
+     * @param titulo  título del diálogo
+     * @param tipo    tipo de {@code JOptionPane} (información, aviso o error), que decide el icono y el color
+     */
     public static void mostrarMensaje(Component parent, String mensaje, String titulo, int tipo) {
         Window owner = (parent != null) ? SwingUtilities.getWindowAncestor(parent) : null;
         JDialog dialog = new JDialog(owner, titulo, Dialog.ModalityType.APPLICATION_MODAL);
@@ -1112,6 +1567,15 @@ public final class UITheme {
         dialog.setVisible(true);
     }
 
+    /**
+     * Muestra una pregunta de sí/no con el estilo de la app (sustituye a {@code JOptionPane.showConfirmDialog}).
+     *
+     * @param parent         componente sobre el que se centra el diálogo
+     * @param mensaje        pregunta a mostrar
+     * @param titulo         título del diálogo
+     * @param esAdvertencia  si es {@code true}, el botón de confirmar es rojo (acciones peligrosas)
+     * @return {@code true} si el usuario confirma
+     */
     public static boolean mostrarConfirmacion(Component parent, String mensaje, String titulo, boolean esAdvertencia) {
         Window owner = (parent != null) ? SwingUtilities.getWindowAncestor(parent) : null;
         JDialog dialog = new JDialog(owner, titulo, Dialog.ModalityType.APPLICATION_MODAL);
@@ -1156,6 +1620,14 @@ public final class UITheme {
         return confirmado[0];
     }
 
+    /**
+     * Pide un texto al usuario en un diálogo con el estilo de la app (sustituye a {@code JOptionPane.showInputDialog}).
+     *
+     * @param parent  componente sobre el que se centra el diálogo
+     * @param mensaje texto de la pregunta
+     * @param titulo  título del diálogo
+     * @return texto escrito, o {@code null} si se cancela
+     */
     public static String mostrarEntrada(Component parent, String mensaje, String titulo) {
         Window owner = (parent != null) ? SwingUtilities.getWindowAncestor(parent) : null;
         JDialog dialog = new JDialog(owner, titulo, Dialog.ModalityType.APPLICATION_MODAL);
@@ -1210,6 +1682,14 @@ public final class UITheme {
         return resultado[0];
     }
 
+    /**
+     * Construye la caja común de los diálogos: icono según el tipo, título y mensaje.
+     *
+     * @param titulo  título del diálogo
+     * @param mensaje texto del mensaje
+     * @param tipo    tipo de {@code JOptionPane}, que decide icono y color
+     * @return panel redondeado con la cabecera del diálogo
+     */
     private static RoundedPanel crearContenedorDialogo(String titulo, String mensaje, int tipo) {
         RoundedPanel root = new RoundedPanel(20, getBgSurface(), getBorderSubtle(), true);
         root.setLayout(new BoxLayout(root, BoxLayout.Y_AXIS));
@@ -1382,9 +1862,23 @@ public final class UITheme {
         chk.setSelectedIcon(crearIconoCasilla(true));
     }
 
+    /**
+     * Crea el icono de una casilla de verificación, marcada o vacía, con los colores del tema.
+     *
+     * @param marcada si la casilla está marcada
+     * @return icono de 18 px
+     */
     private static Icon crearIconoCasilla(boolean marcada) {
         final int size = 18;
         return new Icon() {
+            /**
+             * Dibuja el icono con Graphics2D (formas vectoriales, sin imágenes ni emojis).
+             *
+             * @param c componente que contiene el icono
+             * @param g contexto gráfico
+             * @param x posición horizontal
+             * @param y posición vertical
+             */
             @Override
             public void paintIcon(Component c, Graphics g, int x, int y) {
                 Graphics2D g2 = (Graphics2D) g.create();
@@ -1431,6 +1925,11 @@ public final class UITheme {
     /** Campo de búsqueda con lupa y texto de ayuda gris mientras está vacío. */
     public static JTextField crearCampoBusqueda(String textoAyuda) {
         JTextField campo = new JTextField() {
+            /**
+             * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+             *
+             * @param g contexto gráfico de Swing
+             */
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);

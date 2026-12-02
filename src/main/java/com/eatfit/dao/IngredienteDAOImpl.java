@@ -19,17 +19,29 @@ import java.util.logging.Logger;
  */
 public class IngredienteDAOImpl implements IngredienteDAO {
 
+    /** Registro de mensajes (java.util.logging) de esta clase. */
     private static final Logger LOGGER = Logger.getLogger(IngredienteDAOImpl.class.getName());
     private final AlergenoDAO alergenoDAO;
 
+    /** Crea el DAO con su propio {@link AlergenoDAOImpl} para cargar los alérgenos. */
     public IngredienteDAOImpl() {
         this.alergenoDAO = new AlergenoDAOImpl();
     }
 
+    /**
+     * Crea el DAO recibiendo el DAO de alérgenos (inyección de dependencias, útil en pruebas).
+     *
+     * @param alergenoDAO DAO para cargar los alérgenos de cada ingrediente
+     */
     public IngredienteDAOImpl(AlergenoDAO alergenoDAO) {
         this.alergenoDAO = (alergenoDAO != null) ? alergenoDAO : new AlergenoDAOImpl();
     }
 
+    /**
+     * Lista todos los ingredientes (activos e inactivos) ordenados por categoría y nombre, con sus alérgenos.
+     *
+     * @return ingredientes; lista vacía si hay error
+     */
     @Override
     public List<Ingrediente> findAll() {
         List<Ingrediente> lista = new ArrayList<>();
@@ -52,6 +64,11 @@ public class IngredienteDAOImpl implements IngredienteDAO {
         return lista;
     }
 
+    /**
+     * Lista los ingredientes activos ({@code activo = TRUE}) con sus alérgenos. Es lo que ve el cliente.
+     *
+     * @return ingredientes activos
+     */
     @Override
     public List<Ingrediente> findAllActivos() {
         List<Ingrediente> lista = new ArrayList<>();
@@ -74,6 +91,12 @@ public class IngredienteDAOImpl implements IngredienteDAO {
         return lista;
     }
 
+    /**
+     * Busca un ingrediente por su identificador, con sus alérgenos.
+     *
+     * @param id identificador
+     * @return el ingrediente, o {@code null} si no existe
+     */
     @Override
     public Ingrediente findById(int id) {
         String sql = "SELECT id_ingrediente, nombre, categoria, calorias_100g, proteinas_100g, " +
@@ -97,6 +120,11 @@ public class IngredienteDAOImpl implements IngredienteDAO {
         return null;
     }
 
+    /**
+     * Cuenta los ingredientes activos con stock 0 o menos (se usa para CL-08).
+     *
+     * @return número de ingredientes activos agotados
+     */
     @Override
     public int countAgotados() {
         String sql = "SELECT COUNT(*) FROM ingredientes WHERE activo = TRUE AND stock_disponible_g <= 0";
@@ -113,6 +141,12 @@ public class IngredienteDAOImpl implements IngredienteDAO {
         return 0;
     }
 
+    /**
+     * Inserta un ingrediente y sus alérgenos en una transacción; si algo falla, {@code rollback}.
+     *
+     * @param ing ingrediente nuevo; al terminar queda con su id generado
+     * @return {@code true} si se guardó
+     */
     @Override
     public boolean save(Ingrediente ing) {
         String sqlIngrediente = "INSERT INTO ingredientes (nombre, categoria, calorias_100g, proteinas_100g, " +
@@ -190,6 +224,13 @@ public class IngredienteDAOImpl implements IngredienteDAO {
         }
     }
 
+    /**
+     * Actualiza un ingrediente en una transacción: modifica la fila de {@code ingredientes} y
+     * sincroniza sus alérgenos (borra los anteriores e inserta los de {@code ing.getAlergenos()}).
+     *
+     * @param ing ingrediente con los datos nuevos y su id
+     * @return {@code true} si se actualizó
+     */
     @Override
     public boolean update(Ingrediente ing) {
         String sqlIngrediente = "UPDATE ingredientes SET nombre = ?, categoria = ?, calorias_100g = ?, " +
@@ -263,6 +304,13 @@ public class IngredienteDAOImpl implements IngredienteDAO {
         }
     }
 
+    /**
+     * Cambia directamente el stock en gramos de un ingrediente (botón "Stock" del admin).
+     *
+     * @param idIngrediente identificador
+     * @param nuevoStockG   nuevo stock en gramos
+     * @return {@code true} si se actualizó
+     */
     @Override
     public boolean updateStock(int idIngrediente, int nuevoStockG) {
         String sql = "UPDATE ingredientes SET stock_disponible_g = ? WHERE id_ingrediente = ?";
@@ -278,6 +326,16 @@ public class IngredienteDAOImpl implements IngredienteDAO {
         }
     }
 
+    /**
+     * Borra o desactiva un ingrediente según su historial (FA-01 de CU-07):
+     * <ul>
+     * <li>Si aparece en algún bol o receta, solo se desactiva ({@code activo = FALSE}) para no romper el historial.</li>
+     * <li>Si no se ha usado nunca, se borra de verdad (sus alérgenos se borran en cascada).</li>
+     * </ul>
+     *
+     * @param idIngrediente identificador
+     * @return {@code true} si se borró o desactivó
+     */
     @Override
     public boolean deleteOrDeactivate(int idIngrediente) {
         // Verificar referencias en bol_ingredientes o plato_fijo_ingredientes
@@ -323,6 +381,13 @@ public class IngredienteDAOImpl implements IngredienteDAO {
         }
     }
 
+    /**
+     * Convierte la fila actual del {@code ResultSet} en un {@link Ingrediente} (sin alérgenos).
+     *
+     * @param rs resultado posicionado en una fila
+     * @return ingrediente con los datos de la fila
+     * @throws SQLException si falta alguna columna
+     */
     private Ingrediente mapResultSetToIngrediente(ResultSet rs) throws SQLException {
         return new Ingrediente(
                 rs.getInt("id_ingrediente"),

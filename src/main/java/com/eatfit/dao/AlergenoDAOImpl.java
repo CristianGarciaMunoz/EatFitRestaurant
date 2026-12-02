@@ -17,8 +17,14 @@ import java.util.logging.Logger;
  */
 public class AlergenoDAOImpl implements AlergenoDAO {
 
+    /** Registro de mensajes (java.util.logging) de esta clase. */
     private static final Logger LOGGER = Logger.getLogger(AlergenoDAOImpl.class.getName());
 
+    /**
+     * Lista todos los alérgenos de la tabla {@code alergenos}.
+     *
+     * @return alérgenos; lista vacía si hay error
+     */
     @Override
     public List<Alergeno> findAll() {
         List<Alergeno> lista = new ArrayList<>();
@@ -37,6 +43,12 @@ public class AlergenoDAOImpl implements AlergenoDAO {
         return lista;
     }
 
+    /**
+     * Obtiene los alérgenos de un ingrediente cruzando la tabla intermedia {@code ingrediente_alergenos}.
+     *
+     * @param idIngrediente identificador del ingrediente
+     * @return alérgenos del ingrediente; lista vacía si no tiene
+     */
     @Override
     public List<Alergeno> findByIngredienteId(int idIngrediente) {
         List<Alergeno> lista = new ArrayList<>();
@@ -61,6 +73,12 @@ public class AlergenoDAOImpl implements AlergenoDAO {
         return lista;
     }
 
+    /**
+     * Busca un alérgeno por su identificador.
+     *
+     * @param id identificador
+     * @return el alérgeno, o {@code null} si no existe
+     */
     @Override
     public Alergeno findById(int id) {
         String sql = "SELECT id_alergeno, nombre, descripcion FROM alergenos WHERE id_alergeno = ?";
@@ -79,6 +97,13 @@ public class AlergenoDAOImpl implements AlergenoDAO {
         return null;
     }
 
+    /**
+     * Convierte la fila actual del {@code ResultSet} en un objeto {@link Alergeno}.
+     *
+     * @param rs resultado posicionado en una fila
+     * @return alérgeno con los datos de la fila
+     * @throws SQLException si falta alguna columna
+     */
     private Alergeno mapResultSetToAlergeno(ResultSet rs) throws SQLException {
         return new Alergeno(
                 rs.getInt("id_alergeno"),

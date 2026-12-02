@@ -13,8 +13,11 @@ import java.util.logging.Logger;
  */
 public final class ConfigLoader {
 
+    /** Registro de mensajes (java.util.logging) de esta clase. */
     private static final Logger LOGGER = Logger.getLogger(ConfigLoader.class.getName());
+    /** Nombre del archivo de configuración que se busca en el classpath ({@code src/main/resources}). */
     private static final String CONFIG_FILE = "config.properties";
+    /** Propiedades leídas del archivo de configuración. */
     private static final Properties PROPERTIES = new Properties();
     private static boolean loaded = false;
 
@@ -22,6 +25,7 @@ public final class ConfigLoader {
         loadProperties();
     }
 
+    /** Constructor privado: clase de utilidad con métodos estáticos, no se instancia. */
     private ConfigLoader() {
         // Clase de utilidad estática
     }
@@ -75,27 +79,37 @@ public final class ConfigLoader {
     }
 
     // Getters específicos de alta frecuencia
+    /**
+     * @return URL JDBC de la base de datos ({@code db.url}); por defecto {@code localhost:3306/eatfit_db}
+     */
     public static String getDbUrl() {
         return getProperty("db.url",
                 "jdbc:mysql://localhost:3306/eatfit_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true");
     }
 
+    /** @return usuario de MySQL ({@code db.user}); por defecto {@code root} */
     public static String getDbUser() {
         return getProperty("db.user", "root");
     }
 
+    /** @return contraseña de MySQL ({@code db.password}); por defecto vacía */
     public static String getDbPassword() {
         return getProperty("db.password", "");
     }
 
+    /**
+     * @return clave de la API de Google Gemini ({@code gemini.api.key}); vacía si no está configurada
+     */
     public static String getGeminiApiKey() {
         return getProperty("gemini.api.key", "");
     }
 
+    /** @return modelo de Gemini a usar ({@code gemini.model}); por defecto {@code gemini-2.5-flash} */
     public static String getGeminiModel() {
         return getProperty("gemini.model", "gemini-2.5-flash");
     }
 
+    /** @return {@code true} si se encontró y leyó correctamente {@code config.properties} */
     public static boolean isLoaded() {
         return loaded;
     }

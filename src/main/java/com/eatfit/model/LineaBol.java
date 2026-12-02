@@ -12,9 +12,17 @@ public class LineaBol {
     private Ingrediente ingrediente;
     private int cantidadGramos;
 
+    /** Crea una línea vacía. */
     public LineaBol() {
     }
 
+    /**
+     * Crea una línea con un ingrediente y sus gramos (valida el rango 1–500 g).
+     *
+     * @param ingrediente    ingrediente
+     * @param cantidadGramos gramos
+     * @throws IllegalArgumentException si los gramos no están entre 1 y 500
+     */
     public LineaBol(Ingrediente ingrediente, int cantidadGramos) {
         setIngrediente(ingrediente);
         setCantidadGramos(cantidadGramos);
@@ -33,14 +41,17 @@ public class LineaBol {
         this.cantidadGramos = cantidadGramos;
     }
 
+    /** @return gramos del ingrediente en esta línea (entre 1 y 500) */
     public int getCantidadGramos() {
         return cantidadGramos;
     }
 
+    /** @return ingrediente de esta línea */
     public Ingrediente getIngrediente() {
         return ingrediente;
     }
 
+    /** @param ingrediente ingrediente de esta línea */
     public void setIngrediente(Ingrediente ingrediente) {
         if (ingrediente == null) {
             throw new IllegalArgumentException("El ingrediente asociado no puede ser nulo.");
@@ -88,6 +99,12 @@ public class LineaBol {
         return (cantidadGramos / 100.0) * ingrediente.getPrecio100g();
     }
 
+    /**
+     * Compara por identificador de base de datos.
+     *
+     * @param o objeto a comparar
+     * @return {@code true} si representan el mismo registro
+     */
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -96,11 +113,13 @@ public class LineaBol {
         return Objects.equals(ingrediente, lineaBol.ingrediente);
     }
 
+    /** @return hash coherente con {@link #equals(Object)} */
     @Override
     public int hashCode() {
         return Objects.hash(ingrediente);
     }
 
+    /** @return texto resumen del objeto, útil para logs y depuración */
     @Override
     public String toString() {
         return "LineaBol{" +

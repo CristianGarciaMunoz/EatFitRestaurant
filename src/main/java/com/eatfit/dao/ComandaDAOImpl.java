@@ -25,8 +25,25 @@ import java.util.logging.Logger;
  */
 public class ComandaDAOImpl implements ComandaDAO {
 
+    /** Registro de mensajes (java.util.logging) de esta clase. */
     private static final Logger LOGGER = Logger.getLogger(ComandaDAOImpl.class.getName());
 
+    /**
+     * Guarda la comanda y descuenta el stock en una única transacción (CL-10):
+     * <ol>
+     * <li>Suma los gramos que consume cada ingrediente entre boles y platos.</li>
+     * <li>Comprueba el stock con {@code SELECT ... FOR UPDATE}, que bloquea las filas para que dos mesas no gasten el mismo stock a la vez.</li>
+     * <li>Resta el stock de cada ingrediente.</li>
+     * <li>Inserta la cabecera en {@code comandas}.</li>
+     * <li>Inserta los boles y sus líneas ({@code boles_personalizados}, {@code bol_ingredientes}).</li>
+     * <li>Agrupa los platos fijos repetidos e inserta en {@code comanda_platos_fijos}.</li>
+     * </ol>
+     * Si algo falla se hace {@code rollback} y no se guarda nada.
+     *
+     * @param comanda comanda a guardar; al terminar queda con su id asignado
+     * @return {@code true} si se guardó; {@code false} si hubo un error de base de datos
+     * @throws IllegalStateException si falta stock de algún ingrediente (E-01 / RN-03)
+     */
     @Override
     public boolean saveConDescuentoStock(Comanda comanda) {
         if (comanda == null) {
@@ -234,6 +251,12 @@ public class ComandaDAOImpl implements ComandaDAO {
         }
     }
 
+    /**
+     * Lista las comandas no ocultas ({@code oculto = 0}), de la más reciente a la más antigua.
+     * Solo carga la cabecera (mesa, estado, fecha y total), no los productos.
+     *
+     * @return comandas; lista vacía si hay error
+     */
     @Override
     public List<Comanda> findAll() {
         List<Comanda> lista = new ArrayList<>();
@@ -260,6 +283,13 @@ public class ComandaDAOImpl implements ComandaDAO {
         return lista;
     }
 
+    /**
+     * Cambia el estado de una comanda (PENDIENTE, EN_PREPARACION, SERVIDO...).
+     *
+     * @param idComanda   identificador de la comanda
+     * @param nuevoEstado nuevo estado
+     * @return {@code true} si se actualizó alguna fila
+     */
     @Override
     public boolean updateEstado(int idComanda, String nuevoEstado) {
         String sql = "UPDATE comandas SET estado = ? WHERE id_comanda = ?";
@@ -275,6 +305,12 @@ public class ComandaDAOImpl implements ComandaDAO {
         }
     }
 
+    /**
+     * Busca la cabecera de una comanda por su identificador.
+     *
+     * @param idComanda identificador
+     * @return la comanda con su total guardado, o {@code null} si no existe
+     */
     @Override
     public Comanda findById(int idComanda) {
         String sql = "SELECT id_comanda, numero_mesa, fecha_hora, estado, precio_total " +
@@ -302,6 +338,13 @@ public class ComandaDAOImpl implements ComandaDAO {
         return null;
     }
 
+    /**
+     * Archiva (borrado lógico, {@code oculto = 1}) todas las comandas de una mesa al cerrar su sesión (RN-10).
+     * No borra nada: el historial sigue contando para la facturación.
+     *
+     * @param numeroMesa número de mesa
+     * @return {@code true} si la operación se ejecutó sin error
+     */
     @Override
     public boolean ocultarComandasPorMesa(int numeroMesa) {
         String sql = "UPDATE comandas SET oculto = 1 WHERE numero_mesa = ?";
@@ -317,6 +360,13 @@ public class ComandaDAOImpl implements ComandaDAO {
         }
     }
 
+    /**
+     * Calcula el resumen de ventas de hoy para la pantalla P11: número de comandas, facturación
+     * (sin contar las canceladas), ticket medio y plato más vendido.
+     *
+     * @return mapa con las claves {@code facturacionTotal}, {@code totalComandas}, {@code ticketMedio}
+     *         y {@code productoMasVendido}; valores a 0 si no hay ventas
+     */
     @Override
     public Map<String, Object> obtenerResumenDiario() {
         Map<String, Object> resumen = new HashMap<>();
@@ -386,6 +436,11 @@ public class ComandaDAOImpl implements ComandaDAO {
         return resumen;
     }
 
+    /**
+     * Lista todas las comandas de hoy (incluidas las ocultas y canceladas) para el registro diario.
+     *
+     * @return comandas de hoy, de la más reciente a la más antigua
+     */
     @Override
     public List<Comanda> listarComandasDeHoy() {
         List<Comanda> lista = new ArrayList<>();
@@ -412,6 +467,17 @@ public class ComandaDAOImpl implements ComandaDAO {
         return lista;
     }
 
+    /**
+     * Cancela una comanda solo si sigue en PENDIENTE y devuelve su stock, en una transacción:
+     * <ol>
+     * <li>{@code UPDATE ... WHERE estado = 'PENDIENTE'}: si cocina ya la empezó, no se cancela (control de concurrencia).</li>
+     * <li>Calcula los gramos consumidos por sus boles y platos fijos.</li>
+     * <li>Devuelve esos gramos al stock de cada ingrediente.</li>
+     * </ol>
+     *
+     * @param idComanda identificador de la comanda
+     * @return {@code true} si se canceló; {@code false} si ya no estaba pendiente o hubo error
+     */
     @Override
     public boolean cancelarComandaSiPendiente(int idComanda) {
         String sqlUpdateComanda = "UPDATE comandas SET estado = 'CANCELADO', oculto = 1 WHERE id_comanda = ? AND estado = 'PENDIENTE'";

@@ -36,6 +36,9 @@ public class MainFrame extends JFrame {
 
     private String pantallaActual = "P01";
 
+    /**
+     * Crea la ventana principal: crea los tres controladores (kiosco, creador de boles y administración) y monta todas las pantallas.
+     */
     public MainFrame() {
         this.kioscoController = new KioscoController();
         this.bolBuilderController = new BolBuilderController();
@@ -44,6 +47,9 @@ public class MainFrame extends JFrame {
         initFrame();
     }
 
+    /**
+     * Configura la ventana (título, icono, tamaño) y crea las pantallas P01 a P09 dentro de un {@code CardLayout}, junto con la barra superior y el pie.
+     */
     private void initFrame() {
         setTitle("EatFit Restaurant - Kiosco Táctil & Administración");
         setIconImages(UITheme.crearIconosAplicacion());
@@ -143,24 +149,29 @@ public class MainFrame extends JFrame {
         repaint();
     }
 
+    /** Refresca la barra superior (pestaña activa y mesa). */
     public void actualizarBarraSuperior() {
         if (barraSuperior != null) {
             barraSuperior.actualizarEstado();
         }
     }
 
+    /** @return controlador del kiosco del cliente */
     public KioscoController getKioscoController() {
         return kioscoController;
     }
 
+    /** @return controlador del creador de boles */
     public BolBuilderController getBolBuilderController() {
         return bolBuilderController;
     }
 
+    /** @return controlador del panel de administración */
     public AdminController getAdminController() {
         return adminController;
     }
 
+    /** @return código de la pantalla visible (P01, P02...) */
     public String getPantallaActual() {
         return pantallaActual;
     }

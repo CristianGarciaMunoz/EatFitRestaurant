@@ -22,6 +22,12 @@ public class P02MenuPrincipalPanel extends JPanel {
     private JLabel lblTotalMesa;
     private UITheme.RoundedButton btnRevisarPedido;
 
+    /**
+     * Crea la pantalla P02 (menú principal): el cliente elige entre carta fija, crear bol o asistente IA.
+     *
+     * @param mainFrame        ventana principal, para navegar
+     * @param kioscoController controlador del kiosco (resumen del pedido)
+     */
     public P02MenuPrincipalPanel(MainFrame mainFrame, KioscoController kioscoController) {
         this.mainFrame = mainFrame;
         this.kioscoController = kioscoController;
@@ -32,6 +38,9 @@ public class P02MenuPrincipalPanel extends JPanel {
         UITheme.addThemeChangeListener(this::refrescarTema);
     }
 
+    /**
+     * Construye la pantalla: las tres tarjetas de opciones (carta, bol, asistente) y el resumen de la mesa (productos, calorías, cesta, enviado a cocina y total) con el botón "Revisar Cesta / Pedir".
+     */
     private void initUI() {
         removeAll();
         setBorder(BorderFactory.createEmptyBorder(20, 36, 20, 36));
@@ -224,6 +233,14 @@ public class P02MenuPrincipalPanel extends JPanel {
         actualizarResumenMesa();
     }
 
+    /**
+     * Añade al panel una fila "etiqueta ... valor" del resumen de la mesa.
+     *
+     * @param parent       panel donde se añade la fila
+     * @param etiqueta     texto de la izquierda
+     * @param valorInicial valor inicial de la derecha
+     * @return etiqueta del valor, para actualizarla después
+     */
     private JLabel crearFilaMetrica(JPanel parent, String etiqueta, String valorInicial) {
         JPanel row = new JPanel(new BorderLayout());
         row.setOpaque(false);
@@ -243,6 +260,9 @@ public class P02MenuPrincipalPanel extends JPanel {
         return lblVal;
     }
 
+    /**
+     * Recalcula y muestra el resumen de la mesa: número de productos, calorías, precio de la cesta, lo ya enviado a cocina y el total.
+     */
     public void actualizarResumenMesa() {
         int items = kioscoController.getCantidadTotalItems();
         double cals = kioscoController.calcularCaloriasTotalesComanda();
@@ -271,11 +291,19 @@ public class P02MenuPrincipalPanel extends JPanel {
         repaint();
     }
 
+    /**
+     * Vuelve a construir la pantalla con los colores del tema actual. Se llama al cambiar entre modo claro y oscuro.
+     */
     public void refrescarTema() {
         initUI();
         actualizarResumenMesa();
     }
 
+    /**
+     * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+     *
+     * @param g contexto gráfico de Swing
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);

@@ -24,6 +24,12 @@ public class P03CartaFijaPanel extends JPanel {
     private String filtroActual = "Todos";
     private final Map<String, UITheme.RoundedButton> botonesFiltro = new LinkedHashMap<>();
 
+    /**
+     * Crea la pantalla P03 (carta de platos fijos).
+     *
+     * @param mainFrame        ventana principal, para navegar
+     * @param kioscoController controlador del kiosco (carta y comanda)
+     */
     public P03CartaFijaPanel(MainFrame mainFrame, KioscoController kioscoController) {
         this.mainFrame = mainFrame;
         this.kioscoController = kioscoController;
@@ -34,6 +40,9 @@ public class P03CartaFijaPanel extends JPanel {
         UITheme.addThemeChangeListener(this::refrescarTema);
     }
 
+    /**
+     * Construye la pantalla: cabecera con título, filtros (Todos, Altos en Proteína, Bajos en Grasa) y botón volver, y debajo la rejilla de tarjetas de platos.
+     */
     private void initUI() {
         removeAll();
         setBorder(BorderFactory.createEmptyBorder(16, 32, 16, 32));
@@ -105,6 +114,7 @@ public class P03CartaFijaPanel extends JPanel {
         cargarTarjetasPlatos();
     }
 
+    /** Resalta el botón del filtro seleccionado y deja los demás normales. */
     private void actualizarEstilosFiltros() {
         for (Map.Entry<String, UITheme.RoundedButton> entry : botonesFiltro.entrySet()) {
             boolean activo = entry.getKey().equals(filtroActual);
@@ -114,6 +124,11 @@ public class P03CartaFijaPanel extends JPanel {
         }
     }
 
+    /**
+     * Rellena la rejilla con una tarjeta por plato aplicando el filtro actual.
+     * Si el plato no se puede pedir ({@link com.eatfit.model.PlatoFijo#isDisponibleParaPedir()}: apagado por el admin
+     * o sin stock de algún ingrediente), la tarjeta sale en gris con "Agotado temporalmente" y sin botón "Añadir".
+     */
     public void cargarTarjetasPlatos() {
         if (gridContainer == null) return;
         gridContainer.removeAll();
@@ -238,6 +253,14 @@ public class P03CartaFijaPanel extends JPanel {
         return card;
     }
 
+    /**
+     * Crea una etiqueta pequeña redondeada (por ejemplo, proteínas o "Agotado temporalmente").
+     *
+     * @param texto texto de la etiqueta
+     * @param bg    color de fondo
+     * @param fg    color del texto
+     * @return panel con la etiqueta
+     */
     private JPanel crearBadgeMacro(String texto, Color bg, Color fg) {
         UITheme.RoundedPanel p = new UITheme.RoundedPanel(8, bg, UITheme.getBorderSubtle(), true);
         p.setLayout(new FlowLayout(FlowLayout.CENTER, 6, 3));
@@ -248,6 +271,12 @@ public class P03CartaFijaPanel extends JPanel {
         return p;
     }
 
+    /**
+     * Saca las iniciales del nombre del plato para el avatar circular (por ejemplo, "Bol Ternera" → "BT").
+     *
+     * @param nombre nombre del plato
+     * @return dos letras en mayúsculas, o "EF" si no hay nombre
+     */
     private String obtenerIniciales(String nombre) {
         if (nombre == null || nombre.isEmpty()) return "EF";
         String[] partes = nombre.split("\\s+");
@@ -257,11 +286,19 @@ public class P03CartaFijaPanel extends JPanel {
         return nombre.substring(0, Math.min(2, nombre.length())).toUpperCase();
     }
 
+    /**
+     * Vuelve a construir la pantalla con los colores del tema actual. Se llama al cambiar entre modo claro y oscuro.
+     */
     public void refrescarTema() {
         initUI();
         repaint();
     }
 
+    /**
+     * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+     *
+     * @param g contexto gráfico de Swing
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);

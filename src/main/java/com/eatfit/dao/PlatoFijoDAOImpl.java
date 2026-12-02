@@ -20,17 +20,29 @@ import java.util.logging.Logger;
  */
 public class PlatoFijoDAOImpl implements PlatoFijoDAO {
 
+    /** Registro de mensajes (java.util.logging) de esta clase. */
     private static final Logger LOGGER = Logger.getLogger(PlatoFijoDAOImpl.class.getName());
     private final AlergenoDAO alergenoDAO;
 
+    /** Crea el DAO con su propio {@link AlergenoDAOImpl}. */
     public PlatoFijoDAOImpl() {
         this.alergenoDAO = new AlergenoDAOImpl();
     }
 
+    /**
+     * Crea el DAO recibiendo el DAO de alérgenos (inyección de dependencias).
+     *
+     * @param alergenoDAO DAO para cargar los alérgenos de los ingredientes de cada receta
+     */
     public PlatoFijoDAOImpl(AlergenoDAO alergenoDAO) {
         this.alergenoDAO = (alergenoDAO != null) ? alergenoDAO : new AlergenoDAOImpl();
     }
 
+    /**
+     * Lista todos los platos fijos con su receta, incluidos los desactivados (para el admin).
+     *
+     * @return platos fijos; lista vacía si hay error
+     */
     @Override
     public List<PlatoFijo> findAll() {
         List<PlatoFijo> lista = new ArrayList<>();
@@ -52,6 +64,13 @@ public class PlatoFijoDAOImpl implements PlatoFijoDAO {
         return lista;
     }
 
+    /**
+     * Lista los platos con el interruptor manual activo ({@code disponible = TRUE}), con su receta y el stock
+     * actual de sus ingredientes. El agotado por falta de stock se decide después con
+     * {@link PlatoFijo#isDisponibleParaPedir()}.
+     *
+     * @return platos activos en carta
+     */
     @Override
     public List<PlatoFijo> findAllDisponibles() {
         List<PlatoFijo> lista = new ArrayList<>();
@@ -73,6 +92,12 @@ public class PlatoFijoDAOImpl implements PlatoFijoDAO {
         return lista;
     }
 
+    /**
+     * Busca un plato fijo por su identificador, con su receta.
+     *
+     * @param id identificador
+     * @return el plato, o {@code null} si no existe
+     */
     @Override
     public PlatoFijo findById(int id) {
         String sql = "SELECT id_plato_fijo, nombre, descripcion, precio_base, disponible " +
@@ -95,6 +120,12 @@ public class PlatoFijoDAOImpl implements PlatoFijoDAO {
         return null;
     }
 
+    /**
+     * Inserta un plato fijo y su receta ({@code plato_fijo_ingredientes}) en una transacción.
+     *
+     * @param plato plato nuevo; al terminar queda con su id generado
+     * @return {@code true} si se guardó
+     */
     @Override
     public boolean save(PlatoFijo plato) {
         String sqlPlato = "INSERT INTO platos_fijos (nombre, descripcion, precio_base, disponible) VALUES (?, ?, ?, ?)";
@@ -166,6 +197,13 @@ public class PlatoFijoDAOImpl implements PlatoFijoDAO {
         }
     }
 
+    /**
+     * Actualiza un plato fijo en una transacción: modifica sus datos y reemplaza su receta
+     * (borra las líneas anteriores e inserta las nuevas).
+     *
+     * @param plato plato con los datos nuevos y su id
+     * @return {@code true} si se actualizó
+     */
     @Override
     public boolean update(PlatoFijo plato) {
         String sqlPlato = "UPDATE platos_fijos SET nombre = ?, descripcion = ?, precio_base = ?, disponible = ? WHERE id_plato_fijo = ?";
@@ -233,6 +271,13 @@ public class PlatoFijoDAOImpl implements PlatoFijoDAO {
         }
     }
 
+    /**
+     * Cambia el interruptor manual de disponibilidad de un plato (botón "Disponibilidad" del admin).
+     *
+     * @param idPlatoFijo identificador
+     * @param disponible  nuevo valor
+     * @return {@code true} si se actualizó
+     */
     @Override
     public boolean updateDisponibilidad(int idPlatoFijo, boolean disponible) {
         String sql = "UPDATE platos_fijos SET disponible = ? WHERE id_plato_fijo = ?";
@@ -248,6 +293,16 @@ public class PlatoFijoDAOImpl implements PlatoFijoDAO {
         }
     }
 
+    /**
+     * Borra o desactiva un plato fijo según su historial:
+     * <ul>
+     * <li>Si ya se ha pedido alguna vez, solo se oculta de la carta ({@code disponible = FALSE}).</li>
+     * <li>Si nunca se ha pedido, se borra de la base de datos.</li>
+     * </ul>
+     *
+     * @param idPlatoFijo identificador
+     * @return {@code true} si se borró o desactivó
+     */
     @Override
     public boolean deleteOrDeactivate(int idPlatoFijo) {
         String sqlCheck = "SELECT COUNT(*) FROM comanda_platos_fijos WHERE id_plato_fijo = ?";
@@ -277,6 +332,13 @@ public class PlatoFijoDAOImpl implements PlatoFijoDAO {
         }
     }
 
+    /**
+     * Carga la receta de un plato (ingredientes con gramos, stock y alérgenos) reutilizando la conexión abierta.
+     *
+     * @param conn  conexión abierta
+     * @param plato plato al que se añaden las líneas de la receta
+     * @throws SQLException si falla la consulta
+     */
     private void cargarIngredientesBase(Connection conn, PlatoFijo plato) throws SQLException {
         String sql = "SELECT pfi.cantidad_g_base, i.id_ingrediente, i.nombre, i.categoria, " +
                      "i.calorias_100g, i.proteinas_100g, i.carbohidratos_100g, i.grasas_100g, " +
@@ -308,6 +370,13 @@ public class PlatoFijoDAOImpl implements PlatoFijoDAO {
         }
     }
 
+    /**
+     * Convierte la fila actual del {@code ResultSet} en un {@link PlatoFijo} (sin receta).
+     *
+     * @param rs resultado posicionado en una fila
+     * @return plato con los datos de la fila
+     * @throws SQLException si falta alguna columna
+     */
     private PlatoFijo mapResultSetToPlatoFijo(ResultSet rs) throws SQLException {
         return new PlatoFijo(
                 rs.getInt("id_plato_fijo"),

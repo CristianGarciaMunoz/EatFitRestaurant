@@ -18,18 +18,27 @@ import java.util.List;
  */
 public class CatalogoService {
 
+    /** Máximo de ingredientes agotados a la vez antes de desactivar el creador de boles (CL-08). */
     public static final int MAX_INGREDIENTES_AGOTADOS_PERMITIDOS = 10;
 
     private final IngredienteDAO ingredienteDAO;
     private final PlatoFijoDAO platoFijoDAO;
     private final AlergenoDAO alergenoDAO;
 
+    /** Crea el servicio con los DAO reales. */
     public CatalogoService() {
         this.ingredienteDAO = new IngredienteDAOImpl();
         this.platoFijoDAO = new PlatoFijoDAOImpl();
         this.alergenoDAO = new AlergenoDAOImpl();
     }
 
+    /**
+     * Crea el servicio recibiendo sus DAO (inyección de dependencias, útil en pruebas).
+     *
+     * @param ingredienteDAO DAO de ingredientes
+     * @param platoFijoDAO   DAO de platos fijos
+     * @param alergenoDAO    DAO de alérgenos
+     */
     public CatalogoService(IngredienteDAO ingredienteDAO, PlatoFijoDAO platoFijoDAO, AlergenoDAO alergenoDAO) {
         this.ingredienteDAO = (ingredienteDAO != null) ? ingredienteDAO : new IngredienteDAOImpl();
         this.platoFijoDAO = (platoFijoDAO != null) ? platoFijoDAO : new PlatoFijoDAOImpl();
@@ -40,30 +49,48 @@ public class CatalogoService {
     // Consultas para Modo Cliente y Administración
     // ==========================================
 
+    /** @return todos los ingredientes, activos e inactivos (vista de administración) */
     public List<Ingrediente> obtenerTodosIngredientes() {
         return ingredienteDAO.findAll();
     }
 
+    /** @return ingredientes activos, que son los que puede elegir el cliente */
     public List<Ingrediente> obtenerIngredientesActivos() {
         return ingredienteDAO.findAllActivos();
     }
 
+    /**
+     * @param id identificador del ingrediente
+     * @return el ingrediente, o {@code null} si no existe
+     */
     public Ingrediente obtenerIngredientePorId(int id) {
         return ingredienteDAO.findById(id);
     }
 
+    /** @return todos los platos fijos, incluidos los desactivados (vista de administración) */
     public List<PlatoFijo> obtenerTodosPlatosFijos() {
         return platoFijoDAO.findAll();
     }
 
+    /**
+     * Platos con el interruptor manual activo. Los que no tienen stock de algún ingrediente
+     * se marcan como agotados en la vista con {@link PlatoFijo#isDisponibleParaPedir()}.
+     *
+     * @return platos activos en carta
+     */
     public List<PlatoFijo> obtenerPlatosFijosDisponibles() {
         return platoFijoDAO.findAllDisponibles();
     }
 
+    /**
+     * @param id identificador del plato
+     * @return el plato con su receta, o {@code null} si no existe
+     */
     public PlatoFijo obtenerPlatoFijoPorId(int id) {
         return platoFijoDAO.findById(id);
     }
 
+    /** @return alérgenos registrados en la base de datos */
     public List<Alergeno> obtenerTodosAlergenos() {
         return alergenoDAO.findAll();
     }
@@ -166,6 +193,13 @@ public class CatalogoService {
         return platoFijoDAO.deleteOrDeactivate(idPlatoFijo);
     }
 
+    /**
+     * Valida un ingrediente antes de guardarlo (CL-02): nombre y categoría obligatorios
+     * y valores nutricionales, precio y stock no negativos.
+     *
+     * @param ing ingrediente a validar
+     * @throws IllegalArgumentException si algún dato no es válido
+     */
     private void validarDatosIngrediente(Ingrediente ing) {
         if (ing == null) {
             throw new IllegalArgumentException("El ingrediente no puede ser nulo.");
@@ -183,6 +217,12 @@ public class CatalogoService {
         }
     }
 
+    /**
+     * Valida un plato fijo antes de guardarlo (CL-02): nombre obligatorio y precio mayor que 0.
+     *
+     * @param plato plato a validar
+     * @throws IllegalArgumentException si algún dato no es válido
+     */
     private void validarDatosPlatoFijo(PlatoFijo plato) {
         if (plato == null) {
             throw new IllegalArgumentException("El plato fijo no puede ser nulo.");

@@ -101,6 +101,12 @@ public class P09AdminWorkspacePanel extends JPanel {
     private List<PlatoFijo> platosFijosCache;
     private List<Ingrediente> ingredientesCache;
 
+    /**
+     * Crea la pantalla P09 (panel de administración), con barra lateral y cuatro pestañas: inventario, cocina, platos fijos y resumen diario.
+     *
+     * @param mainFrame       ventana principal, para navegar
+     * @param adminController controlador de administración (todas las operaciones del admin)
+     */
     public P09AdminWorkspacePanel(MainFrame mainFrame, AdminController adminController) {
         this.mainFrame = mainFrame;
         this.adminController = adminController;
@@ -111,6 +117,9 @@ public class P09AdminWorkspacePanel extends JPanel {
         UITheme.addThemeChangeListener(this::refrescarTema);
     }
 
+    /**
+     * Construye la pantalla: barra lateral verde con logo, botones de pestaña, cambio de tema y cerrar sesión; a la derecha las pestañas en un {@code CardLayout}.
+     */
     private void initUI() {
         removeAll();
 
@@ -127,6 +136,11 @@ public class P09AdminWorkspacePanel extends JPanel {
         logoRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JPanel logoIcon = new JPanel() {
+            /**
+             * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+             *
+             * @param g contexto gráfico de Swing
+             */
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
@@ -206,6 +220,14 @@ public class P09AdminWorkspacePanel extends JPanel {
         tabCardLayout.show(tabContentPanel, "TAB_INVENTARIO");
     }
 
+    /**
+     * Crea un botón de la barra lateral que abre una pestaña.
+     *
+     * @param texto  texto del botón
+     * @param icon   icono
+     * @param tabKey nombre de la pestaña que abre
+     * @return botón de la barra lateral
+     */
     private JButton crearBotonSidebar(String texto, Icon icon, String tabKey) {
         UITheme.RoundedButton btn = new UITheme.RoundedButton(texto, icon, UITheme.RoundedButton.ButtonStyle.SECONDARY,
                 14);
@@ -223,6 +245,9 @@ public class P09AdminWorkspacePanel extends JPanel {
     // ==========================================
     // PESTAÑA 1: INVENTARIO (P09)
     // ==========================================
+    /**
+     * Construye la pestaña de inventario: tarjetas de resumen (total, activos, stock bajo y agotados), buscador, filtro por estado, botones (nuevo, editar, stock y borrar) y la tabla de ingredientes.
+     */
     private void crearTabInventario() {
         panelInventario = new JPanel(new BorderLayout(0, 16));
         panelInventario.setOpaque(false);
@@ -340,6 +365,13 @@ public class P09AdminWorkspacePanel extends JPanel {
         String[] columnas = { "ID", "Nombre", "Categoría", "Stock (g)", "Precio/100g", "Kcal/100g", "P/C/G (g)",
                 "Activo", "Alérgenos" };
         modeloIngredientes = new DefaultTableModel(columnas, 0) {
+            /**
+             * Impide editar las celdas directamente en la tabla: los cambios se hacen con los botones y formularios.
+             *
+             * @param r fila
+             * @param c columna
+             * @return siempre {@code false}
+             */
             @Override
             public boolean isCellEditable(int r, int c) {
                 return false;
@@ -359,6 +391,14 @@ public class P09AdminWorkspacePanel extends JPanel {
         panelInventario.add(centerInv, BorderLayout.CENTER);
     }
 
+    /**
+     * Crea una tarjeta de resumen con un título y un número grande.
+     *
+     * @param titulo   texto de la tarjeta
+     * @param lblValor etiqueta del valor (se actualiza después)
+     * @param fgValor  color del número
+     * @return tarjeta
+     */
     private JPanel crearKpiCard(String titulo, JLabel lblValor, Color fgValor) {
         UITheme.RoundedPanel card = new UITheme.RoundedPanel(16, UITheme.getBgSurface());
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
@@ -378,6 +418,9 @@ public class P09AdminWorkspacePanel extends JPanel {
         return card;
     }
 
+    /**
+     * Rellena la tabla de ingredientes desde la base de datos, aplicando el buscador y el filtro de estado, y actualiza las tarjetas de resumen.
+     */
     private void cargarTablaIngredientes() {
         if (modeloIngredientes == null)
             return;
@@ -463,6 +506,9 @@ public class P09AdminWorkspacePanel extends JPanel {
             lblKpiAgotados.setText(String.valueOf(agotados));
     }
 
+    /**
+     * Abre el formulario de edición con el ingrediente seleccionado en la tabla. Si no hay ninguno, avisa.
+     */
     private void editarIngredienteSeleccionado() {
         int fila = tablaIngredientes.getSelectedRow();
         if (fila < 0) {
@@ -485,6 +531,7 @@ public class P09AdminWorkspacePanel extends JPanel {
         }
     }
 
+    /** Pide la nueva cantidad de stock (en gramos) del ingrediente seleccionado y la guarda. */
     private void modificarStockSeleccionado() {
         int fila = tablaIngredientes.getSelectedRow();
         if (fila < 0) {
@@ -517,6 +564,9 @@ public class P09AdminWorkspacePanel extends JPanel {
         }
     }
 
+    /**
+     * Pide confirmación y da de baja el ingrediente seleccionado (borrado lógico: deja de mostrarse, pero no se borra de la base de datos).
+     */
     private void eliminarIngredienteSeleccionado() {
         int fila = tablaIngredientes.getSelectedRow();
         if (fila < 0) {
@@ -540,6 +590,12 @@ public class P09AdminWorkspacePanel extends JPanel {
         }
     }
 
+    /**
+     * Abre el formulario para crear o editar un ingrediente: nombre, categoría, precio, macros por 100 g, stock y alérgenos.
+     * Al guardar valida los datos y llama al controlador.
+     *
+     * @param ingEditar ingrediente a editar, o {@code null} para crear uno nuevo
+     */
     private void abrirModalIngrediente(Ingrediente ingEditar) {
         boolean editando = ingEditar != null;
         JDialog dialog = UITheme.crearDialogoModal(this, editando ? "Editar Ingrediente" : "Nuevo Ingrediente");
@@ -652,6 +708,9 @@ public class P09AdminWorkspacePanel extends JPanel {
     // ==========================================
     // PESTAÑA 2: COMANDAS COCINA (KANBAN P10)
     // ==========================================
+    /**
+     * Construye la pestaña de cocina: tablero con tres columnas (Pendientes, En preparación, Servidas) y botón actualizar.
+     */
     private void crearTabCocina() {
         panelComandasCocina = new JPanel(new BorderLayout(0, 16));
         panelComandasCocina.setOpaque(false);
@@ -703,6 +762,15 @@ public class P09AdminWorkspacePanel extends JPanel {
         panelComandasCocina.add(kanbanGrid, BorderLayout.CENTER);
     }
 
+    /**
+     * Crea una columna del tablero de cocina con su título y contador.
+     *
+     * @param titulo       título de la columna
+     * @param contentPanel panel donde irán las tarjetas
+     * @param lblBadge     etiqueta del contador
+     * @param fg           color del título
+     * @return columna del tablero
+     */
     private JPanel crearColumnaKanban(String titulo, JPanel contentPanel, JLabel lblBadge, Color fg) {
         UITheme.RoundedPanel col = new UITheme.RoundedPanel(18, UITheme.getBgSurfaceAlt());
         col.setLayout(new BorderLayout(0, 10));
@@ -730,6 +798,7 @@ public class P09AdminWorkspacePanel extends JPanel {
         return col;
     }
 
+    /** Reparte las comandas en las columnas del tablero según su estado y actualiza los contadores. */
     private void cargarTableroKanban() {
         if (colPendientes == null || colPreparacion == null || colServidos == null)
             return;
@@ -771,6 +840,12 @@ public class P09AdminWorkspacePanel extends JPanel {
         colServidos.repaint();
     }
 
+    /**
+     * Crea la tarjeta de una comanda en el tablero de cocina: número, mesa, importe, productos y botón para pasar al siguiente estado ("Cocinar" o "Servir").
+     *
+     * @param c comanda
+     * @return tarjeta de la comanda
+     */
     private JPanel crearTarjetaComandaKanban(Comanda c) {
         UITheme.RoundedPanel card = new UITheme.RoundedPanel(14, UITheme.getBgSurface());
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
@@ -831,6 +906,9 @@ public class P09AdminWorkspacePanel extends JPanel {
     // ==========================================
     // PESTAÑA 3: PLATOS FIJOS (CU-08)
     // ==========================================
+    /**
+     * Construye la pestaña de platos fijos: botones (nuevo, editar, disponibilidad, eliminar) y la tabla de platos.
+     */
     private void crearTabPlatosFijos() {
         panelPlatosFijos = new JPanel(new BorderLayout(0, 16));
         panelPlatosFijos.setOpaque(false);
@@ -878,6 +956,13 @@ public class P09AdminWorkspacePanel extends JPanel {
 
         String[] cols = { "ID", "Nombre", "Descripción", "Precio (€)", "Calorías", "Disponible" };
         modeloPlatos = new DefaultTableModel(cols, 0) {
+            /**
+             * Impide editar las celdas directamente en la tabla: los cambios se hacen con los botones y formularios.
+             *
+             * @param r fila
+             * @param c columna
+             * @return siempre {@code false}
+             */
             @Override
             public boolean isCellEditable(int r, int c) {
                 return false;
@@ -895,6 +980,10 @@ public class P09AdminWorkspacePanel extends JPanel {
         panelPlatosFijos.add(scroll, BorderLayout.CENTER);
     }
 
+    /**
+     * Rellena la tabla de platos fijos. La columna "Disponible" explica el motivo si no se puede pedir
+     * (apagado a mano, sin stock de un ingrediente o receta vacía).
+     */
     private void cargarTablaPlatosFijos() {
         if (modeloPlatos == null)
             return;
@@ -918,6 +1007,7 @@ public class P09AdminWorkspacePanel extends JPanel {
         }
     }
 
+    /** Abre el formulario de edición con el plato seleccionado en la tabla. Si no hay ninguno, avisa. */
     private void editarPlatoSeleccionado() {
         int fila = tablaPlatos.getSelectedRow();
         if (fila < 0) {
@@ -940,6 +1030,7 @@ public class P09AdminWorkspacePanel extends JPanel {
         }
     }
 
+    /** Pide confirmación y da de baja el plato seleccionado (borrado lógico). */
     private void eliminarPlatoSeleccionado() {
         int fila = tablaPlatos.getSelectedRow();
         if (fila < 0) {
@@ -963,6 +1054,12 @@ public class P09AdminWorkspacePanel extends JPanel {
         }
     }
 
+    /**
+     * Abre el formulario para crear o editar un plato fijo: nombre, descripción, precio e ingredientes con sus gramos.
+     * La lista de ingredientes tiene buscador, muestra primero los ya elegidos, cuenta los seleccionados y permite ver solo esos.
+     *
+     * @param platoEditar plato a editar, o {@code null} para crear uno nuevo
+     */
     private void abrirModalPlatoFijo(PlatoFijo platoEditar) {
         boolean editando = platoEditar != null;
         JDialog dialog = UITheme.crearDialogoModal(this, editando ? "Editar Plato Fijo" : "Nuevo Plato Fijo");
@@ -1223,6 +1320,10 @@ public class P09AdminWorkspacePanel extends JPanel {
         dialog.setVisible(true);
     }
 
+    /**
+     * Activa o desactiva a mano el plato seleccionado en la carta. Es independiente del stock:
+     * aunque se active, si falta un ingrediente seguirá agotado.
+     */
     private void toggleDisponibilidadPlatoSeleccionado() {
         int fila = tablaPlatos.getSelectedRow();
         if (fila < 0) {
@@ -1283,12 +1384,24 @@ public class P09AdminWorkspacePanel extends JPanel {
         return java.math.BigDecimal.valueOf(valor).stripTrailingZeros().toPlainString();
     }
 
+    /**
+     * Pasa el texto a minúsculas y le quita las tildes, para que el buscador encuentre "atun" aunque se escriba "Atún".
+     *
+     * @param texto texto original
+     * @return texto normalizado (nunca {@code null})
+     */
     private String normalizarTexto(String texto) {
         if (texto == null) return "";
         String norm = Normalizer.normalize(texto, Normalizer.Form.NFD);
         return norm.replaceAll("\\p{InCombiningDiacriticalMarks}+", "").toLowerCase();
     }
 
+    /**
+     * Aplica el estilo de la app a una tabla: fuente, alto de fila, colores alternos, cabecera y ordenación al pulsar la cabecera.
+     * La ordenación entiende números ("12,5 g") y textos con tildes. También la usa P11.
+     *
+     * @param tabla tabla a estilizar
+     */
     public static void configurarEstiloTabla(JTable tabla) {
         tabla.setFont(UITheme.FONT_BODY);
         tabla.setRowHeight(36);
@@ -1301,6 +1414,11 @@ public class P09AdminWorkspacePanel extends JPanel {
 
         // Ordenación por columnas en 3 estados: Ascendente -> Descendente -> Normal (por defecto)
         TableRowSorter<TableModel> sorter = new TableRowSorter<>(tabla.getModel()) {
+            /**
+             * Ordena la columna en tres pasos al pulsar su cabecera: ascendente, descendente y sin ordenar.
+             *
+             * @param column columna pulsada
+             */
             @Override
             public void toggleSortOrder(int column) {
                 List<? extends SortKey> keys = getSortKeys();
@@ -1344,6 +1462,11 @@ public class P09AdminWorkspacePanel extends JPanel {
         header.setReorderingAllowed(false);
         header.setCursor(new Cursor(Cursor.HAND_CURSOR));
         header.setDefaultRenderer(new DefaultTableCellRenderer() {
+            /**
+             * Pinta la cabecera de la tabla con los colores del tema y la flecha de orden.
+             *
+             * @return etiqueta de la cabecera
+             */
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value,
                     boolean isSelected, boolean hasFocus, int row, int column) {
@@ -1377,6 +1500,11 @@ public class P09AdminWorkspacePanel extends JPanel {
         });
 
         DefaultTableCellRenderer cellRenderer = new DefaultTableCellRenderer() {
+            /**
+             * Pinta cada celda centrada, con filas de colores alternos y la fila seleccionada en verde.
+             *
+             * @return componente de la celda
+             */
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
                     boolean hasFocus, int row, int column) {
@@ -1395,6 +1523,12 @@ public class P09AdminWorkspacePanel extends JPanel {
         tabla.setDefaultRenderer(Object.class, cellRenderer);
     }
 
+    /**
+     * Saca el número del principio de un texto para ordenar bien (por ejemplo, "12,5 g" → 12.5, "#7" → 7).
+     *
+     * @param s texto de la celda
+     * @return número encontrado, o {@code null} si el texto no empieza por un número
+     */
     private static Double extraerNumeroInicial(String s) {
         if (s == null || s.isEmpty()) return null;
         String limpio = s.replace("#", "").trim();
@@ -1425,6 +1559,10 @@ public class P09AdminWorkspacePanel extends JPanel {
         }
     }
 
+    /**
+     * Recarga todas las pestañas (inventario, cocina, platos y resumen) desde la base de datos.
+     * Si no hay sesión de admin, no hace nada; si la sesión ha caducado, vuelve al login (P08).
+     */
     public void refrescarDatosActivos() {
         // Guarda de seguridad esencial: si el admin no ha iniciado sesión, no invocar
         // métodos protegidos
@@ -1445,11 +1583,19 @@ public class P09AdminWorkspacePanel extends JPanel {
         }
     }
 
+    /**
+     * Vuelve a construir la pantalla con los colores del tema actual. Se llama al cambiar entre modo claro y oscuro.
+     */
     public void refrescarTema() {
         initUI();
         refrescarDatosActivos();
     }
 
+    /**
+     * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+     *
+     * @param g contexto gráfico de Swing
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);

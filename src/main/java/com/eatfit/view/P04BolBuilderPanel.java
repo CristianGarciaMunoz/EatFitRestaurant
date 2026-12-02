@@ -47,6 +47,13 @@ public class P04BolBuilderPanel extends JPanel {
     // Caché de pesajes seleccionados en UI para cada ingrediente (JSpinner)
     private final Map<Integer, Integer> pesajesTemporales = new HashMap<>();
 
+    /**
+     * Crea la pantalla P04 (creador de bol personalizado).
+     *
+     * @param mainFrame            ventana principal, para navegar
+     * @param kioscoController     controlador del kiosco (comanda y límites de cantidad)
+     * @param bolBuilderController controlador del bol que se está creando
+     */
     public P04BolBuilderPanel(MainFrame mainFrame, KioscoController kioscoController, BolBuilderController bolBuilderController) {
         this.mainFrame = mainFrame;
         this.kioscoController = kioscoController;
@@ -58,6 +65,10 @@ public class P04BolBuilderPanel extends JPanel {
         UITheme.addThemeChangeListener(this::refrescarTema);
     }
 
+    /**
+     * Construye la pantalla: pestañas de categorías y rejilla de ingredientes a la izquierda; a la derecha las métricas en vivo (calorías, macros, alérgenos), la bandeja "En tu bol" y el botón para añadirlo al pedido.
+     * Si el creador está desactivado (CL-08), muestra el aviso de mantenimiento.
+     */
     private void initUI() {
         removeAll();
         setBorder(BorderFactory.createEmptyBorder(16, 28, 16, 28));
@@ -230,6 +241,9 @@ public class P04BolBuilderPanel extends JPanel {
         actualizarMetricasEnVivo();
     }
 
+    /**
+     * Muestra el aviso de "Creador de boles temporalmente no disponible" en lugar de la pantalla normal (CL-08).
+     */
     private void mostrarAvisoMantenimiento() {
         UITheme.RoundedPanel aviso = new UITheme.RoundedPanel(24, UITheme.getAlertWarnBg());
         aviso.setLayout(new BoxLayout(aviso, BoxLayout.Y_AXIS));
@@ -258,6 +272,9 @@ public class P04BolBuilderPanel extends JPanel {
         add(aviso, BorderLayout.CENTER);
     }
 
+    /**
+     * Rellena la rejilla con las tarjetas de los ingredientes de la categoría seleccionada (Base, Proteína, Vegetal...).
+     */
     private void cargarIngredientesCategoria() {
         gridIngredientes.removeAll();
         Map<String, List<Ingrediente>> agrupados = bolBuilderController.obtenerIngredientesAgrupadosPorCategoria();
@@ -272,6 +289,13 @@ public class P04BolBuilderPanel extends JPanel {
         gridIngredientes.repaint();
     }
 
+    /**
+     * Crea la tarjeta de un ingrediente: icono, nombre, datos nutricionales, selector de gramos y botón para añadirlo.
+     * Si no hay stock, la tarjeta sale en gris y desactivada. El selector no deja pasar del máximo permitido.
+     *
+     * @param ing ingrediente a mostrar
+     * @return tarjeta del ingrediente
+     */
     private JPanel crearTarjetaIngrediente(Ingrediente ing) {
         boolean agotado = (ing.getStockDisponibleG() <= 0);
         Color bg = agotado ? UITheme.getBgSurfaceAlt() : UITheme.getBgSurface();
@@ -364,6 +388,11 @@ public class P04BolBuilderPanel extends JPanel {
 
             if (btnUp != null) {
                 btnUp.addMouseListener(new java.awt.event.MouseAdapter() {
+                    /**
+                     * Si se pulsa la flecha de subir estando ya en el máximo de gramos, muestra el aviso del límite.
+                     *
+                     * @param e evento de ratón
+                     */
                     @Override
                     public void mousePressed(java.awt.event.MouseEvent e) {
                         int valActual = (Integer) spinnerGramos.getValue();
@@ -436,6 +465,12 @@ public class P04BolBuilderPanel extends JPanel {
         return card;
     }
 
+    /**
+     * Busca cuántos gramos de un ingrediente hay ya en el bol.
+     *
+     * @param ing ingrediente a buscar
+     * @return gramos en el bol, o 0 si no está
+     */
     private int obtenerGramosIngredienteEnBol(Ingrediente ing) {
         if (bolBuilderController.getBolEnCurso() != null && bolBuilderController.getBolEnCurso().getLineasIngredientes() != null) {
             for (LineaBol lb : bolBuilderController.getBolEnCurso().getLineasIngredientes()) {
@@ -447,6 +482,10 @@ public class P04BolBuilderPanel extends JPanel {
         return 0;
     }
 
+    /**
+     * Recalcula y muestra los datos del bol en curso: número de ingredientes, calorías, barras de proteínas, carbohidratos y grasas, alérgenos y precio.
+     * También muestra el aviso si el bol supera el volumen recomendado.
+     */
     private void actualizarMetricasEnVivo() {
         Map<String, Double> macros = bolBuilderController.obtenerResumenNutricionalActual();
         int numIng = bolBuilderController.getCantidadIngredientesActuales();
@@ -519,6 +558,7 @@ public class P04BolBuilderPanel extends JPanel {
         actualizarBandejaEnTuBol();
     }
 
+    /** Redibuja la lista "En tu bol" con cada ingrediente añadido y sus gramos. */
     private void actualizarBandejaEnTuBol() {
         if (bandejaEnTuBol == null) return;
         bandejaEnTuBol.removeAll();
@@ -560,6 +600,13 @@ public class P04BolBuilderPanel extends JPanel {
         bandejaEnTuBol.repaint();
     }
 
+    /**
+     * Busca dentro de un {@code JSpinner} su botón de flecha (▲ o ▼).
+     *
+     * @param spinner selector numérico
+     * @param texto   "▲" o "▼"
+     * @return el botón, o {@code null} si no se encuentra
+     */
     private JButton buscarBotonSpinner(JSpinner spinner, String texto) {
         for (Component c : spinner.getComponents()) {
             if (c instanceof JButton btn && texto.equals(btn.getText())) {
@@ -569,6 +616,12 @@ public class P04BolBuilderPanel extends JPanel {
         return null;
     }
 
+    /**
+     * Muestra el banner de aviso o error de la parte derecha.
+     *
+     * @param mensaje texto del aviso
+     * @param esError {@code true} para color de error, {@code false} para aviso
+     */
     private void mostrarAlerta(String mensaje, boolean esError) {
         if (bannerAlerta == null || lblMensajeAlerta == null) return;
         if (timerAlerta != null && timerAlerta.isRunning()) {
@@ -582,6 +635,12 @@ public class P04BolBuilderPanel extends JPanel {
         repaint();
     }
 
+    /**
+     * Muestra el banner de aviso durante 3 segundos y luego lo oculta (salvo que siga activo el aviso de volumen).
+     *
+     * @param mensaje texto del aviso
+     * @param esError {@code true} para color de error
+     */
     private void mostrarAlertaTemporal(String mensaje, boolean esError) {
         mostrarAlerta(mensaje, esError);
         timerAlerta = new Timer(3000, e -> {
@@ -595,6 +654,10 @@ public class P04BolBuilderPanel extends JPanel {
         timerAlerta.start();
     }
 
+    /**
+     * Añade el bol en curso a la comanda de la mesa, empieza un bol nuevo y pasa al resumen del pedido (P06).
+     * Si el bol está vacío, avisa y no hace nada.
+     */
     private void confirmarBolAPedido() {
         if (bolBuilderController.getCantidadIngredientesActuales() == 0) {
             UITheme.mostrarMensaje(this, "Añade al menos un ingrediente a tu bol.", "Aviso", JOptionPane.WARNING_MESSAGE);
@@ -618,6 +681,12 @@ public class P04BolBuilderPanel extends JPanel {
         mainFrame.mostrarPantalla("P06");
     }
 
+    /**
+     * Crea una barra de progreso fina para un macronutriente.
+     *
+     * @param c color de la barra
+     * @return barra de progreso (0-100)
+     */
     private JProgressBar crearBarraMacro(Color c) {
         JProgressBar bar = new JProgressBar(0, 100);
         bar.setValue(0);
@@ -630,6 +699,15 @@ public class P04BolBuilderPanel extends JPanel {
         return bar;
     }
 
+    /**
+     * Crea la fila "Proteínas [barra] 25 g" del panel de métricas.
+     *
+     * @param etiqueta nombre del macronutriente
+     * @param bar      barra de progreso
+     * @param lblVal   etiqueta del valor en gramos
+     * @param c        color del macronutriente
+     * @return fila completa
+     */
     private JPanel crearFilaBarraMacro(String etiqueta, JProgressBar bar, JLabel lblVal, Color c) {
         JPanel p = new JPanel(new BorderLayout(8, 0));
         p.setOpaque(false);
@@ -651,10 +729,18 @@ public class P04BolBuilderPanel extends JPanel {
         return p;
     }
 
+    /**
+     * Vuelve a construir la pantalla con los colores del tema actual. Se llama al cambiar entre modo claro y oscuro.
+     */
     public void refrescarTema() {
         initUI();
     }
 
+    /**
+     * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+     *
+     * @param g contexto gráfico de Swing
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);

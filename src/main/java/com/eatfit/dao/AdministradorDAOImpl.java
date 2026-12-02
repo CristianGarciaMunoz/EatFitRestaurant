@@ -15,8 +15,15 @@ import java.util.logging.Logger;
  */
 public class AdministradorDAOImpl implements AdministradorDAO {
 
+    /** Registro de mensajes (java.util.logging) de esta clase. */
     private static final Logger LOGGER = Logger.getLogger(AdministradorDAOImpl.class.getName());
 
+    /**
+     * Busca el administrador con {@code SELECT ... FROM administradores WHERE usuario = ?}.
+     *
+     * @param usuario nombre de usuario
+     * @return el administrador con su hash BCrypt, o {@code null} si no existe o hay error
+     */
     @Override
     public Administrador findByUsuario(String usuario) {
         String sql = "SELECT id_admin, usuario, password_hash, nombre_completo " +

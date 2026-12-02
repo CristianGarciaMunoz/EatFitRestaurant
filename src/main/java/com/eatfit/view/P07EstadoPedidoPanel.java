@@ -26,6 +26,12 @@ public class P07EstadoPedidoPanel extends JPanel {
     private JLabel lblTotalAcumuladoMesa;
     private JLabel lblCantidadRondas;
 
+    /**
+     * Crea la pantalla P07 (estado de los pedidos de la mesa).
+     *
+     * @param mainFrame        ventana principal, para navegar
+     * @param kioscoController controlador del kiosco (comandas de la mesa)
+     */
     public P07EstadoPedidoPanel(MainFrame mainFrame, KioscoController kioscoController) {
         this.mainFrame = mainFrame;
         this.kioscoController = kioscoController;
@@ -36,6 +42,9 @@ public class P07EstadoPedidoPanel extends JPanel {
         UITheme.addThemeChangeListener(this::refrescarTema);
     }
 
+    /**
+     * Construye la pantalla: a la izquierda la lista de comandas de la mesa; a la derecha el resumen de la cuenta y los botones "Pedir algo más" y "Finalizar comida".
+     */
     private void initUI() {
         removeAll();
         setBorder(BorderFactory.createEmptyBorder(20, 32, 20, 32));
@@ -192,6 +201,9 @@ public class P07EstadoPedidoPanel extends JPanel {
         add(split, BorderLayout.CENTER);
     }
 
+    /**
+     * Carga las comandas enviadas por la mesa (con su estado actual en cocina) y actualiza el número de mesa, las rondas y el total acumulado.
+     */
     public void iniciarPantallaEstado() {
         List<Comanda> comandas = kioscoController.obtenerComandasMesaActualizadas();
 
@@ -254,6 +266,11 @@ public class P07EstadoPedidoPanel extends JPanel {
         }
     }
 
+    /**
+     * Crea el mensaje que se ve cuando la mesa todavía no ha enviado ningún pedido.
+     *
+     * @return panel del estado vacío
+     */
     private JPanel crearEstadoVacio() {
         UITheme.RoundedPanel empty = new UITheme.RoundedPanel(16, UITheme.getBgSurfaceAlt());
         empty.setLayout(new BoxLayout(empty, BoxLayout.Y_AXIS));
@@ -283,6 +300,13 @@ public class P07EstadoPedidoPanel extends JPanel {
         return empty;
     }
 
+    /**
+     * Crea la tarjeta de una comanda: número, importe, productos y barra de pasos (pendiente, en preparación, servido).
+     * Si sigue pendiente, muestra el botón para cancelarla.
+     *
+     * @param c comanda a mostrar
+     * @return tarjeta de la comanda
+     */
     private JPanel crearTarjetaComanda(Comanda c) {
         UITheme.RoundedPanel card = new UITheme.RoundedPanel(16, UITheme.getBgSurfaceAlt());
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
@@ -378,6 +402,11 @@ public class P07EstadoPedidoPanel extends JPanel {
         return card;
     }
 
+    /**
+     * Pide confirmación y cancela la comanda si cocina aún no la ha empezado. El stock se devuelve.
+     *
+     * @param c comanda a cancelar
+     */
     private void confirmarCancelacionComanda(Comanda c) {
         boolean confirmado = UITheme.mostrarConfirmacion(this,
                 "¿Seguro que deseas cancelar la Comanda #" + c.getIdComanda() + "? Esta acción no se puede deshacer.",
@@ -402,6 +431,12 @@ public class P07EstadoPedidoPanel extends JPanel {
         }
     }
 
+    /**
+     * Crea la barra de tres pasos (Pendiente → En preparación → Servido) marcando el paso actual.
+     *
+     * @param estado estado de la comanda
+     * @return panel con los tres pasos
+     */
     private JPanel crearStepperVisual(String estado) {
         JPanel p = new JPanel(new GridLayout(1, 3, 8, 0));
         p.setOpaque(false);
@@ -418,6 +453,14 @@ public class P07EstadoPedidoPanel extends JPanel {
         return p;
     }
 
+    /**
+     * Crea un paso de la barra de estado.
+     *
+     * @param texto             texto del paso
+     * @param completadoOActivo si el paso ya se alcanzó
+     * @param esActual          si es el paso actual (se resalta más)
+     * @return panel del paso
+     */
     private JPanel crearPasoStepper(String texto, boolean completadoOActivo, boolean esActual) {
         Color bg = esActual
                 ? UITheme.getBrandPrimary()
@@ -435,6 +478,12 @@ public class P07EstadoPedidoPanel extends JPanel {
         return p;
     }
 
+    /**
+     * Traduce el estado de la base de datos a texto para el cliente (EN_PREPARACION → "En preparación").
+     *
+     * @param estado estado en la base de datos
+     * @return texto legible
+     */
     private String formatearEstadoCorto(String estado) {
         if (estado == null) return "Pendiente";
         return switch (estado.toUpperCase()) {
@@ -445,6 +494,14 @@ public class P07EstadoPedidoPanel extends JPanel {
         };
     }
 
+    /**
+     * Añade al resumen de la cuenta una fila "etiqueta ... valor".
+     *
+     * @param parent panel donde se añade
+     * @param label  texto de la izquierda
+     * @param val    valor inicial
+     * @return etiqueta del valor, para actualizarla después
+     */
     private JLabel crearFilaResumen(JPanel parent, String label, String val) {
         JPanel row = new JPanel(new BorderLayout());
         row.setOpaque(false);
@@ -465,6 +522,10 @@ public class P07EstadoPedidoPanel extends JPanel {
         return v;
     }
 
+    /**
+     * Cierra la sesión de la mesa (RN-10): avisa si hay comandas sin servir, pide confirmación, reinicia la sesión de la mesa
+     * (sus comandas se archivan) y vuelve a la bienvenida (P01).
+     */
     private void confirmarFinalizarMesa() {
         List<Comanda> comandas = kioscoController.obtenerComandasMesaActualizadas();
         double totalAcumulado = kioscoController.getTotalAcumuladoMesa();
@@ -508,11 +569,19 @@ public class P07EstadoPedidoPanel extends JPanel {
         }
     }
 
+    /**
+     * Vuelve a construir la pantalla con los colores del tema actual. Se llama al cambiar entre modo claro y oscuro.
+     */
     public void refrescarTema() {
         initUI();
         iniciarPantallaEstado();
     }
 
+    /**
+     * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+     *
+     * @param g contexto gráfico de Swing
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);

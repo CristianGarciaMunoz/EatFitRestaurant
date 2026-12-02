@@ -23,6 +23,12 @@ public class P05AsistenteIAPanel extends JPanel {
     private UITheme.RoundedButton btnEnviar;
     private JPanel panelSugerenciasMenu;
 
+    /**
+     * Crea la pantalla P05 (asistente nutricional con IA).
+     *
+     * @param mainFrame        ventana principal, para navegar
+     * @param kioscoController controlador del kiosco (consulta a la IA y carta)
+     */
     public P05AsistenteIAPanel(MainFrame mainFrame, KioscoController kioscoController) {
         this.mainFrame = mainFrame;
         this.kioscoController = kioscoController;
@@ -33,6 +39,9 @@ public class P05AsistenteIAPanel extends JPanel {
         UITheme.addThemeChangeListener(this::refrescarTema);
     }
 
+    /**
+     * Construye la pantalla: el chat con la caja de texto y el botón enviar, y la columna de sugerencias de la carta.
+     */
     private void initUI() {
         removeAll();
         setBorder(BorderFactory.createEmptyBorder(16, 28, 16, 28));
@@ -172,6 +181,16 @@ public class P05AsistenteIAPanel extends JPanel {
         cargarSugerenciasMenu();
     }
 
+    /**
+     * Envía la pregunta del cliente a Gemini sin congelar la pantalla:
+     * <ol>
+     * <li>Pinta la burbuja del cliente y una burbuja de espera, y desactiva el botón enviar.</li>
+     * <li>Lanza la consulta en segundo plano con un {@code SwingWorker}.</li>
+     * <li>Al terminar, cambia la burbuja de espera por la respuesta y reactiva el botón.</li>
+     * </ol>
+     *
+     * @param texto pregunta escrita; si está vacía no hace nada
+     */
     private void enviarPregunta(String texto) {
         if (texto == null || texto.trim().isEmpty()) return;
         String pregunta = texto.trim();
@@ -186,11 +205,19 @@ public class P05AsistenteIAPanel extends JPanel {
 
         // Llamada asíncrona a través de SwingWorker (RNF-09)
         SwingWorker<String, Void> worker = new SwingWorker<>() {
+            /**
+             * Consulta a la IA en un hilo aparte (no bloquea la interfaz).
+             *
+             * @return respuesta del asistente o mensaje del modo degradado
+             */
             @Override
             protected String doInBackground() {
                 return kioscoController.consultarAsistenteIA(pregunta);
             }
 
+            /**
+             * Se ejecuta en el hilo de Swing al acabar: quita la burbuja de carga y muestra la respuesta (o un mensaje de error).
+             */
             @Override
             protected void done() {
                 try {
@@ -209,6 +236,13 @@ public class P05AsistenteIAPanel extends JPanel {
         worker.execute();
     }
 
+    /**
+     * Añade una burbuja al chat: a la derecha si es del cliente, a la izquierda si es del asistente.
+     *
+     * @param esUsuario {@code true} si la escribe el cliente
+     * @param texto     texto del mensaje
+     * @return la burbuja añadida (sirve para quitar la de carga después)
+     */
     private JPanel agregarBurbujaMensaje(boolean esUsuario, String texto) {
         JPanel wrapper = new JPanel(new FlowLayout(esUsuario ? FlowLayout.RIGHT : FlowLayout.LEFT, 10, 6));
         wrapper.setOpaque(false);
@@ -234,6 +268,9 @@ public class P05AsistenteIAPanel extends JPanel {
         return wrapper;
     }
 
+    /**
+     * Rellena la columna de sugerencias con los platos de la carta que se pueden pedir ahora (activos y con stock).
+     */
     private void cargarSugerenciasMenu() {
         panelSugerenciasMenu.removeAll();
         List<PlatoFijo> platos = kioscoController.obtenerCartaPlatosFijos();
@@ -249,6 +286,12 @@ public class P05AsistenteIAPanel extends JPanel {
         panelSugerenciasMenu.repaint();
     }
 
+    /**
+     * Crea una tarjeta pequeña de plato sugerido con nombre, calorías, precio y botón para añadirlo.
+     *
+     * @param plato plato sugerido
+     * @return tarjeta del plato
+     */
     private JPanel crearMiniTarjetaSugerencia(PlatoFijo plato) {
         UITheme.RoundedPanel card = new UITheme.RoundedPanel(14, UITheme.getBgSurfaceAlt());
         card.setLayout(new BorderLayout(8, 0));
@@ -289,6 +332,7 @@ public class P05AsistenteIAPanel extends JPanel {
         return card;
     }
 
+    /** Baja el chat hasta el último mensaje. */
     private void scrollAlFinal() {
         SwingUtilities.invokeLater(() -> {
             if (scrollChat != null && scrollChat.getVerticalScrollBar() != null) {
@@ -297,10 +341,18 @@ public class P05AsistenteIAPanel extends JPanel {
         });
     }
 
+    /**
+     * Vuelve a construir la pantalla con los colores del tema actual. Se llama al cambiar entre modo claro y oscuro.
+     */
     public void refrescarTema() {
         initUI();
     }
 
+    /**
+     * Pinta el componente a mano con Graphics2D (fondo, formas redondeadas o logo) usando los colores del tema actual.
+     *
+     * @param g contexto gráfico de Swing
+     */
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);

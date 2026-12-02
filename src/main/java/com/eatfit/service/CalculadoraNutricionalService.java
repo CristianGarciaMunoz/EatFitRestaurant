@@ -13,7 +13,11 @@ import java.util.Map;
  */
 public class CalculadoraNutricionalService {
 
+    /**
+     * Peso total de un bol a partir del cual se muestra el aviso de volumen elevado, en gramos (CL-07).
+     */
     public static final double UMBRAL_PESO_ELEVADO_G = 1000.0;
+    /** Calorías de un bol a partir de las cuales se muestra el aviso de volumen elevado (CL-07). */
     public static final double UMBRAL_CALORIAS_ELEVADAS = 1500.0;
 
     /**

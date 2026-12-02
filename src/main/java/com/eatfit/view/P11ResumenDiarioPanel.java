@@ -29,6 +29,11 @@ public class P11ResumenDiarioPanel extends JPanel {
     private JTable tablaHoy;
     private DefaultTableModel modeloHoy;
 
+    /**
+     * Crea la pestaña de resumen diario del panel de administración (facturación y comandas de hoy).
+     *
+     * @param adminController controlador de administración (datos del día)
+     */
     public P11ResumenDiarioPanel(AdminController adminController) {
         this.adminController = adminController;
         setLayout(new BorderLayout(0, 16));
@@ -39,6 +44,9 @@ public class P11ResumenDiarioPanel extends JPanel {
         UITheme.addThemeChangeListener(this::refrescarTema);
     }
 
+    /**
+     * Construye la pestaña: cabecera con fecha y botón actualizar, cuatro tarjetas de resumen y la tabla de comandas de hoy.
+     */
     private void initUI() {
         removeAll();
 
@@ -96,6 +104,13 @@ public class P11ResumenDiarioPanel extends JPanel {
         // 3. Tabla inferior con todas las comandas de hoy
         String[] columnas = {"ID", "Hora", "Mesa", "Estado", "Total (€)"};
         modeloHoy = new DefaultTableModel(columnas, 0) {
+            /**
+             * Impide editar las celdas directamente en la tabla: los cambios se hacen con los botones y formularios.
+             *
+             * @param r fila
+             * @param c columna
+             * @return siempre {@code false}
+             */
             @Override
             public boolean isCellEditable(int r, int c) {
                 return false;
@@ -116,10 +131,27 @@ public class P11ResumenDiarioPanel extends JPanel {
         repaint();
     }
 
+    /**
+     * Crea una tarjeta de resumen con el tamaño de número por defecto (22 px).
+     *
+     * @param titulo   texto de la tarjeta
+     * @param lblValor etiqueta del valor
+     * @param fgValor  color del número
+     * @return tarjeta
+     */
     private JPanel crearKpiCard(String titulo, JLabel lblValor, Color fgValor) {
         return crearKpiCard(titulo, lblValor, fgValor, 22);
     }
 
+    /**
+     * Crea una tarjeta de resumen con un título y un número grande.
+     *
+     * @param titulo   texto de la tarjeta
+     * @param lblValor etiqueta del valor
+     * @param fgValor  color del número
+     * @param fontSize tamaño del número
+     * @return tarjeta
+     */
     private JPanel crearKpiCard(String titulo, JLabel lblValor, Color fgValor, int fontSize) {
         UITheme.RoundedPanel card = new UITheme.RoundedPanel(16, UITheme.getBgSurface());
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
@@ -139,6 +171,10 @@ public class P11ResumenDiarioPanel extends JPanel {
         return card;
     }
 
+    /**
+     * Carga los datos de hoy: facturación, número de comandas, ticket medio, plato más vendido y la tabla de comandas.
+     * Solo funciona con la sesión de admin iniciada.
+     */
     public void refrescarDatos() {
         if (!adminController.isSesionAdminActiva()) {
             return;
@@ -182,6 +218,9 @@ public class P11ResumenDiarioPanel extends JPanel {
         }
     }
 
+    /**
+     * Vuelve a construir la pantalla con los colores del tema actual. Se llama al cambiar entre modo claro y oscuro.
+     */
     public void refrescarTema() {
         initUI();
         refrescarDatos();

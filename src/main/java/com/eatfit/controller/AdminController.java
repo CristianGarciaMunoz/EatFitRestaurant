@@ -19,6 +19,7 @@ import java.util.logging.Logger;
  */
 public class AdminController {
 
+    /** Registro de mensajes (java.util.logging) de esta clase. */
     private static final Logger LOGGER = Logger.getLogger(AdminController.class.getName());
 
     private final AuthService authService;
@@ -27,10 +28,18 @@ public class AdminController {
 
     private boolean sesionAdminActiva;
 
+    /** Crea el controlador con los servicios reales. */
     public AdminController() {
         this(new AuthService(), new CatalogoService(), new ComandaService());
     }
 
+    /**
+     * Crea el controlador recibiendo sus servicios (inyección de dependencias).
+     *
+     * @param authService     servicio de login
+     * @param catalogoService servicio de ingredientes y platos
+     * @param comandaService  servicio de comandas
+     */
     public AdminController(AuthService authService, CatalogoService catalogoService, ComandaService comandaService) {
         this.authService = (authService != null) ? authService : new AuthService();
         this.catalogoService = (catalogoService != null) ? catalogoService : new CatalogoService();
@@ -64,14 +73,17 @@ public class AdminController {
         LOGGER.info("Sesión administrativa cerrada.");
     }
 
+    /** @return {@code true} si hay un administrador con la sesión iniciada */
     public boolean isSesionAdminActiva() {
         return sesionAdminActiva;
     }
 
+    /** @return {@code true} si el login está bloqueado por demasiados intentos fallidos (CL-13) */
     public boolean estaBloqueado() {
         return authService.estaBloqueado();
     }
 
+    /** @return segundos que faltan para poder volver a intentar el login */
     public long getSegundosBloqueoRestantes() {
         return authService.getSegundosBloqueoRestantes();
     }
@@ -89,31 +101,72 @@ public class AdminController {
     // Gestión de Ingredientes y Stock (CU-07, CU-09)
     // ==========================================
 
+    /**
+     * Lista todos los ingredientes para la tabla de inventario. Requiere sesión iniciada.
+     *
+     * @return ingredientes activos e inactivos
+     * @throws SecurityException si no hay sesión de administrador
+     */
     public List<Ingrediente> listarTodosIngredientes() {
         validarAccesoProtegido();
         return catalogoService.obtenerTodosIngredientes();
     }
 
+    /**
+     * Crea un ingrediente nuevo. Requiere sesión iniciada.
+     *
+     * @param ing ingrediente nuevo
+     * @return {@code true} si se guardó
+     * @throws SecurityException si no hay sesión de administrador
+     * @throws IllegalArgumentException si los datos no son válidos
+     */
     public boolean guardarIngrediente(Ingrediente ing) {
         validarAccesoProtegido();
         return catalogoService.guardarIngrediente(ing);
     }
 
+    /**
+     * Guarda los cambios de un ingrediente existente (botón "Editar" del inventario). Requiere sesión iniciada.
+     *
+     * @param ing ingrediente con su id y los datos nuevos
+     * @return {@code true} si se actualizó
+     * @throws SecurityException si no hay sesión de administrador
+     * @throws IllegalArgumentException si los datos no son válidos
+     */
     public boolean actualizarIngrediente(Ingrediente ing) {
         validarAccesoProtegido();
         return catalogoService.actualizarIngrediente(ing);
     }
 
+    /**
+     * Cambia el stock de un ingrediente (botón "Stock"). Requiere sesión iniciada.
+     *
+     * @param idIngrediente identificador
+     * @param nuevoStockG   stock nuevo en gramos (mayor o igual que 0)
+     * @return {@code true} si se actualizó
+     * @throws SecurityException si no hay sesión de administrador
+     */
     public boolean actualizarStock(int idIngrediente, int nuevoStockG) {
         validarAccesoProtegido();
         return catalogoService.actualizarStock(idIngrediente, nuevoStockG);
     }
 
+    /**
+     * Borra el ingrediente o, si tiene historial, lo desactiva. Requiere sesión iniciada.
+     *
+     * @param idIngrediente identificador
+     * @return {@code true} si se borró o desactivó
+     * @throws SecurityException si no hay sesión de administrador
+     */
     public boolean eliminarODesactivarIngrediente(int idIngrediente) {
         validarAccesoProtegido();
         return catalogoService.eliminarODesactivarIngrediente(idIngrediente);
     }
 
+    /**
+     * @return todos los alérgenos registrados
+     * @throws SecurityException si no hay sesión de administrador
+     */
     public List<Alergeno> listarTodosAlergenos() {
         validarAccesoProtegido();
         return catalogoService.obtenerTodosAlergenos();
@@ -123,26 +176,61 @@ public class AdminController {
     // Gestión de Platos Fijos (CU-08)
     // ==========================================
 
+    /**
+     * Lista todos los platos fijos para la tabla del admin. Requiere sesión iniciada.
+     *
+     * @return platos fijos con su receta
+     * @throws SecurityException si no hay sesión de administrador
+     */
     public List<PlatoFijo> listarTodosPlatosFijos() {
         validarAccesoProtegido();
         return catalogoService.obtenerTodosPlatosFijos();
     }
 
+    /**
+     * Crea un plato fijo nuevo con su receta. Requiere sesión iniciada.
+     *
+     * @param plato plato nuevo
+     * @return {@code true} si se guardó
+     * @throws SecurityException si no hay sesión de administrador
+     */
     public boolean guardarPlatoFijo(PlatoFijo plato) {
         validarAccesoProtegido();
         return catalogoService.guardarPlatoFijo(plato);
     }
 
+    /**
+     * Guarda los cambios de un plato fijo y su receta. Requiere sesión iniciada.
+     *
+     * @param plato plato con su id y los datos nuevos
+     * @return {@code true} si se actualizó
+     * @throws SecurityException si no hay sesión de administrador
+     */
     public boolean actualizarPlatoFijo(PlatoFijo plato) {
         validarAccesoProtegido();
         return catalogoService.actualizarPlatoFijo(plato);
     }
 
+    /**
+     * Activa o desactiva manualmente un plato en la carta. Requiere sesión iniciada.
+     *
+     * @param idPlatoFijo identificador
+     * @param disponible  nuevo valor del interruptor
+     * @return {@code true} si se actualizó
+     * @throws SecurityException si no hay sesión de administrador
+     */
     public boolean cambiarDisponibilidadPlato(int idPlatoFijo, boolean disponible) {
         validarAccesoProtegido();
         return catalogoService.cambiarDisponibilidadPlato(idPlatoFijo, disponible);
     }
 
+    /**
+     * Borra el plato o, si ya se ha pedido, lo oculta de la carta. Requiere sesión iniciada.
+     *
+     * @param idPlatoFijo identificador
+     * @return {@code true} si se borró u ocultó
+     * @throws SecurityException si no hay sesión de administrador
+     */
     public boolean eliminarODesactivarPlatoFijo(int idPlatoFijo) {
         validarAccesoProtegido();
         return catalogoService.eliminarODesactivarPlatoFijo(idPlatoFijo);
@@ -152,11 +240,25 @@ public class AdminController {
     // Supervisión de Comandas
     // ==========================================
 
+    /**
+     * Lista las comandas para el tablero de cocina. Requiere sesión iniciada.
+     *
+     * @return comandas no archivadas
+     * @throws SecurityException si no hay sesión de administrador
+     */
     public List<Comanda> listarComandas() {
         validarAccesoProtegido();
         return comandaService.obtenerHistorialComandas();
     }
 
+    /**
+     * Mueve una comanda de columna en el tablero de cocina. Requiere sesión iniciada.
+     *
+     * @param idComanda   identificador
+     * @param nuevoEstado EN_PREPARACION o SERVIDO
+     * @return {@code true} si se actualizó
+     * @throws SecurityException si no hay sesión de administrador
+     */
     public boolean actualizarEstadoComanda(int idComanda, String nuevoEstado) {
         validarAccesoProtegido();
         return comandaService.actualizarEstadoComanda(idComanda, nuevoEstado);
@@ -166,11 +268,19 @@ public class AdminController {
     // Resumen Diario y Caja (P11)
     // ==========================================
 
+    /**
+     * @return resumen de ventas de hoy para la pantalla P11
+     * @throws SecurityException si no hay sesión de administrador
+     */
     public Map<String, Object> obtenerResumenDiario() {
         validarAccesoProtegido();
         return comandaService.obtenerResumenDiario();
     }
 
+    /**
+     * @return comandas de hoy para la tabla del resumen diario
+     * @throws SecurityException si no hay sesión de administrador
+     */
     public List<Comanda> listarComandasDeHoy() {
         validarAccesoProtegido();
         return comandaService.obtenerComandasDeHoy();

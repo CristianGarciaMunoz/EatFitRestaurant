@@ -14,18 +14,27 @@ import java.util.Set;
  */
 public class BolPersonalizado {
 
+    /** Precio fijo del recipiente que se suma a cada bol, en euros (RN-09). */
     public static final double PRECIO_BASE_RECIPIENTE = 2.50;
+    /** Número máximo de ingredientes distintos en un bol (RN-01). */
     public static final int MAX_INGREDIENTES = 8;
 
     private int idBol;
     private List<LineaBol> lineasIngredientes;
     private Timestamp fechaCreacion;
 
+    /** Crea un bol vacío con la fecha y hora actuales. */
     public BolPersonalizado() {
         this.lineasIngredientes = new ArrayList<>();
         this.fechaCreacion = new Timestamp(System.currentTimeMillis());
     }
 
+    /**
+     * Crea un bol con los datos leídos de la base de datos.
+     *
+     * @param idBol         identificador del bol
+     * @param fechaCreacion fecha de creación; si es {@code null} se usa la actual
+     */
     public BolPersonalizado(int idBol, Timestamp fechaCreacion) {
         this.idBol = idBol;
         this.lineasIngredientes = new ArrayList<>();
@@ -142,30 +151,42 @@ public class BolPersonalizado {
         return alergenos;
     }
 
+    /** @return identificador del bol en la base de datos (0 si aún no se ha guardado) */
     public int getIdBol() {
         return idBol;
     }
 
+    /** @param idBol identificador del bol en la base de datos (0 si aún no se ha guardado) */
     public void setIdBol(int idBol) {
         this.idBol = idBol;
     }
 
+    /** @return líneas del bol: cada una es un ingrediente con sus gramos */
     public List<LineaBol> getLineasIngredientes() {
         return lineasIngredientes;
     }
 
+    /** @param lineasIngredientes líneas del bol: cada una es un ingrediente con sus gramos */
     public void setLineasIngredientes(List<LineaBol> lineasIngredientes) {
         this.lineasIngredientes = (lineasIngredientes != null) ? lineasIngredientes : new ArrayList<>();
     }
 
+    /** @return fecha y hora en que se creó el bol */
     public Timestamp getFechaCreacion() {
         return fechaCreacion;
     }
 
+    /** @param fechaCreacion fecha y hora en que se creó el bol */
     public void setFechaCreacion(Timestamp fechaCreacion) {
         this.fechaCreacion = fechaCreacion;
     }
 
+    /**
+     * Compara por identificador de base de datos.
+     *
+     * @param o objeto a comparar
+     * @return {@code true} si representan el mismo registro
+     */
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -174,11 +195,13 @@ public class BolPersonalizado {
         return idBol == that.idBol;
     }
 
+    /** @return hash coherente con {@link #equals(Object)} */
     @Override
     public int hashCode() {
         return Objects.hash(idBol);
     }
 
+    /** @return texto resumen del objeto, útil para logs y depuración */
     @Override
     public String toString() {
         return "BolPersonalizado{" +

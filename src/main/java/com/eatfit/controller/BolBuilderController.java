@@ -25,10 +25,17 @@ public class BolBuilderController {
 
     private BolPersonalizado bolEnCurso;
 
+    /** Crea el controlador con los servicios reales y un bol vacío. */
     public BolBuilderController() {
         this(new CatalogoService(), new CalculadoraNutricionalService());
     }
 
+    /**
+     * Crea el controlador recibiendo sus servicios (inyección de dependencias).
+     *
+     * @param catalogoService               servicio de ingredientes
+     * @param calculadoraNutricionalService servicio de cálculo nutricional
+     */
     public BolBuilderController(CatalogoService catalogoService, CalculadoraNutricionalService calculadoraNutricionalService) {
         this.catalogoService = (catalogoService != null) ? catalogoService : new CatalogoService();
         this.calculadoraNutricionalService = (calculadoraNutricionalService != null) ? calculadoraNutricionalService : new CalculadoraNutricionalService();
@@ -129,18 +136,22 @@ public class BolBuilderController {
         return bolEnCurso.getAlergenosAcumulados();
     }
 
+    /** @return bol que el cliente está montando ahora en P04 */
     public BolPersonalizado getBolEnCurso() {
         return bolEnCurso;
     }
 
+    /** @return precio del bol en curso en euros (incluye el recipiente) */
     public double getPrecioActual() {
         return (bolEnCurso != null) ? bolEnCurso.getPrecioTotal() : BolPersonalizado.PRECIO_BASE_RECIPIENTE;
     }
 
+    /** @return kilocalorías del bol en curso */
     public double getCaloriasActuales() {
         return (bolEnCurso != null) ? bolEnCurso.getCaloriasTotales() : 0.0;
     }
 
+    /** @return número de ingredientes distintos del bol en curso (máximo 8) */
     public int getCantidadIngredientesActuales() {
         return (bolEnCurso != null && bolEnCurso.getLineasIngredientes() != null)
                 ? bolEnCurso.getLineasIngredientes().size() : 0;

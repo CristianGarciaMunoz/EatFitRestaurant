@@ -18,8 +18,19 @@ import com.eatfit.view.MainFrame;
  */
 public class Main {
 
+    /** Registro de mensajes (java.util.logging) de esta clase. */
     private static final Logger LOGGER = Logger.getLogger(Main.class.getName());
 
+    /**
+     * Punto de entrada de la aplicación.
+     * <ol>
+     * <li>Aplica el aspecto visual del sistema operativo.</li>
+     * <li>Comprueba la conexión con MySQL; si falla, avisa pero abre igualmente la interfaz.</li>
+     * <li>Crea y muestra la ventana principal ({@link com.eatfit.view.MainFrame}) en el hilo de Swing (EDT).</li>
+     * </ol>
+     *
+     * @param args argumentos de línea de comandos (no se usan)
+     */
     public static void main(String[] args) {
         // Configurar Look & Feel del sistema para una integración nativa limpia
         try {
