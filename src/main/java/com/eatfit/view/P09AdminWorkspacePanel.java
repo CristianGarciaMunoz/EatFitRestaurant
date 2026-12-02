@@ -99,6 +99,7 @@ public class P09AdminWorkspacePanel extends JPanel {
     private JTable tablaPlatos;
     private DefaultTableModel modeloPlatos;
     private List<PlatoFijo> platosFijosCache;
+    private List<Ingrediente> ingredientesCache;
 
     public P09AdminWorkspacePanel(MainFrame mainFrame, AdminController adminController) {
         this.mainFrame = mainFrame;
@@ -310,6 +311,13 @@ public class P09AdminWorkspacePanel extends JPanel {
         btnNuevo.addActionListener(e -> abrirModalIngrediente(null));
         actionsBox.add(btnNuevo);
 
+        UITheme.RoundedButton btnEditar = new UITheme.RoundedButton("Editar",
+                UITheme.createPencilIcon(14, UITheme.getTextPrimary()), UITheme.RoundedButton.ButtonStyle.SECONDARY,
+                14);
+        btnEditar.setPreferredSize(new Dimension(95, 36));
+        btnEditar.addActionListener(e -> editarIngredienteSeleccionado());
+        actionsBox.add(btnEditar);
+
         UITheme.RoundedButton btnStock = new UITheme.RoundedButton("Stock",
                 UITheme.createPencilIcon(14, UITheme.getTextPrimary()), UITheme.RoundedButton.ButtonStyle.SECONDARY,
                 14);
@@ -379,6 +387,7 @@ public class P09AdminWorkspacePanel extends JPanel {
         ingredientes.sort((a, b) -> collator.compare(
                 a.getNombre() != null ? a.getNombre() : "",
                 b.getNombre() != null ? b.getNombre() : ""));
+        ingredientesCache = ingredientes;
         String filtroTexto = (txtBuscarIngrediente != null)
                 ? normalizarTexto(txtBuscarIngrediente.getText().trim())
                 : "";
@@ -452,6 +461,28 @@ public class P09AdminWorkspacePanel extends JPanel {
             lblKpiAgotados.setText(String.valueOf(agotados));
     }
 
+    private void editarIngredienteSeleccionado() {
+        int fila = tablaIngredientes.getSelectedRow();
+        if (fila < 0) {
+            UITheme.mostrarMensaje(this, "Selecciona un ingrediente de la tabla.", "Aviso",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        int id = (int) modeloIngredientes.getValueAt(tablaIngredientes.convertRowIndexToModel(fila), 0);
+        Ingrediente seleccionado = null;
+        if (ingredientesCache != null) {
+            for (Ingrediente ing : ingredientesCache) {
+                if (ing.getIdIngrediente() == id) {
+                    seleccionado = ing;
+                    break;
+                }
+            }
+        }
+        if (seleccionado != null) {
+            abrirModalIngrediente(seleccionado);
+        }
+    }
+
     private void modificarStockSeleccionado() {
         int fila = tablaIngredientes.getSelectedRow();
         if (fila < 0) {
@@ -517,15 +548,19 @@ public class P09AdminWorkspacePanel extends JPanel {
         JPanel form = new JPanel(new GridLayout(0, 2, 10, 10));
         form.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
-        JTextField txtNombre = new JTextField();
+        boolean editando = ingEditar != null;
+        JTextField txtNombre = new JTextField(editando ? ingEditar.getNombre() : "");
         JComboBox<String> cmbCat = new JComboBox<>(new String[] { "Base", "Proteína", "Vegetal", "Topping", "Salsa" });
-        JTextField txtCal = new JTextField("100");
-        JTextField txtProt = new JTextField("10");
-        JTextField txtCarb = new JTextField("10");
-        JTextField txtGras = new JTextField("2");
-        JTextField txtPrecio = new JTextField("1.00");
-        JTextField txtStock = new JTextField("5000");
-        JCheckBox chkActivo = new JCheckBox("Activo en carta", true);
+        if (editando) {
+            cmbCat.setSelectedItem(ingEditar.getCategoria());
+        }
+        JTextField txtCal = new JTextField(editando ? formatearDecimal(ingEditar.getCalorias100g()) : "100");
+        JTextField txtProt = new JTextField(editando ? formatearDecimal(ingEditar.getProteinas100g()) : "10");
+        JTextField txtCarb = new JTextField(editando ? formatearDecimal(ingEditar.getCarbohidratos100g()) : "10");
+        JTextField txtGras = new JTextField(editando ? formatearDecimal(ingEditar.getGrasas100g()) : "2");
+        JTextField txtPrecio = new JTextField(editando ? formatearDecimal(ingEditar.getPrecio100g()) : "1.00");
+        JTextField txtStock = new JTextField(editando ? String.valueOf(ingEditar.getStockDisponibleG()) : "5000");
+        JCheckBox chkActivo = new JCheckBox("Activo en carta", !editando || ingEditar.isActivo());
 
         form.add(new JLabel("Nombre:"));
         form.add(txtNombre);
@@ -554,17 +589,33 @@ public class P09AdminWorkspacePanel extends JPanel {
         JButton btnGuardar = new JButton("Guardar");
         btnGuardar.addActionListener(e -> {
             try {
-                Ingrediente nuevo = new Ingrediente(
+                Ingrediente ing = new Ingrediente(
+                        editando ? ingEditar.getIdIngrediente() : 0,
                         txtNombre.getText().trim(),
                         (String) cmbCat.getSelectedItem(),
-                        Double.parseDouble(txtCal.getText().trim()),
-                        Double.parseDouble(txtProt.getText().trim()),
-                        Double.parseDouble(txtCarb.getText().trim()),
-                        Double.parseDouble(txtGras.getText().trim()),
-                        Double.parseDouble(txtPrecio.getText().trim()),
+                        Double.parseDouble(txtCal.getText().trim().replace(",", ".")),
+                        Double.parseDouble(txtProt.getText().trim().replace(",", ".")),
+                        Double.parseDouble(txtCarb.getText().trim().replace(",", ".")),
+                        Double.parseDouble(txtGras.getText().trim().replace(",", ".")),
+                        Double.parseDouble(txtPrecio.getText().trim().replace(",", ".")),
                         Integer.parseInt(txtStock.getText().trim()),
                         chkActivo.isSelected());
-                adminController.guardarIngrediente(nuevo);
+
+                boolean ok;
+                if (editando) {
+                    // El formulario no edita alérgenos: se conservan los que ya tenía el ingrediente
+                    if (ingEditar.getAlergenos() != null) {
+                        ing.getAlergenos().addAll(ingEditar.getAlergenos());
+                    }
+                    ok = adminController.actualizarIngrediente(ing);
+                } else {
+                    ok = adminController.guardarIngrediente(ing);
+                }
+                if (!ok) {
+                    UITheme.mostrarMensaje(dialog, "No se pudo guardar el ingrediente en la base de datos.",
+                            "Error", JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
                 dialog.dispose();
                 cargarTablaIngredientes();
             } catch (Exception ex) {
@@ -1036,6 +1087,11 @@ public class P09AdminWorkspacePanel extends JPanel {
 
         adminController.cambiarDisponibilidadPlato(id, nuevoEstado);
         cargarTablaPlatosFijos();
+    }
+
+    /** Formatea un decimal para el formulario: sin ".0" sobrante y siempre con punto decimal. */
+    private String formatearDecimal(double valor) {
+        return java.math.BigDecimal.valueOf(valor).stripTrailingZeros().toPlainString();
     }
 
     private String normalizarTexto(String texto) {
