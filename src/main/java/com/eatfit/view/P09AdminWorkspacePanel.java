@@ -982,7 +982,7 @@ public class P09AdminWorkspacePanel extends JPanel {
         UITheme.estilizarCampoTexto(txtDesc);
         txtDesc.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
         JScrollPane scrollDesc = UITheme.crearScrollFormulario(txtDesc);
-        scrollDesc.setPreferredSize(new Dimension(0, 70));
+        scrollDesc.setPreferredSize(new Dimension(0, 62));
 
         // Cabecera del formulario: nombre, precio/estado y descripción
         JPanel datos = new JPanel(new BorderLayout(0, 14));
@@ -1014,6 +1014,15 @@ public class P09AdminWorkspacePanel extends JPanel {
 
         Map<Ingrediente, JCheckBox> checksIng = new HashMap<>();
         Map<Ingrediente, JSpinner> spinnersIng = new HashMap<>();
+        Map<Ingrediente, JPanel> filasIng = new java.util.LinkedHashMap<>();
+
+        JLabel lblContador = new JLabel();
+        lblContador.setFont(UITheme.FONT_SMALL_BOLD);
+        lblContador.setForeground(UITheme.getBrandPrimary());
+        Runnable actualizarContador = () -> {
+            long n = checksIng.values().stream().filter(JCheckBox::isSelected).count();
+            lblContador.setText(n == 1 ? "1 seleccionado" : n + " seleccionados");
+        };
 
         for (Ingrediente ing : todosIngredientes) {
             JPanel row = new JPanel(new BorderLayout(10, 0));
@@ -1036,7 +1045,10 @@ public class P09AdminWorkspacePanel extends JPanel {
             UITheme.estilizarSpinner(spn);
             spn.setPreferredSize(new Dimension(78, 28));
             spn.setEnabled(seleccionado);
-            chk.addActionListener(e -> spn.setEnabled(chk.isSelected()));
+            chk.addActionListener(e -> {
+                spn.setEnabled(chk.isSelected());
+                actualizarContador.run();
+            });
 
             JLabel lblG = new JLabel("g");
             lblG.setFont(UITheme.FONT_SMALL_BOLD);
@@ -1050,19 +1062,103 @@ public class P09AdminWorkspacePanel extends JPanel {
 
             row.add(chk, BorderLayout.CENTER);
             row.add(derecha, BorderLayout.EAST);
-            ingListPanel.add(row);
+            filasIng.put(ing, row);
 
             checksIng.put(ing, chk);
             spinnersIng.put(ing, spn);
         }
 
+        actualizarContador.run();
+
         JScrollPane scrollIng = UITheme.crearScrollFormulario(ingListPanel);
-        scrollIng.setPreferredSize(new Dimension(0, 230));
+        scrollIng.setPreferredSize(new Dimension(0, 210));
+
+        // Buscador y filtro "solo seleccionados"
+        JTextField txtBuscarIng = UITheme.crearCampoBusqueda("Buscar ingrediente o categoría…");
+        JCheckBox chkSoloSel = new JCheckBox("Solo seleccionados");
+        UITheme.estilizarCheckBox(chkSoloSel);
+        chkSoloSel.setFont(UITheme.FONT_SMALL_BOLD);
+
+        Collator collatorIng = Collator.getInstance(new Locale("es", "ES"));
+        collatorIng.setStrength(Collator.PRIMARY);
+
+        // Reordena y filtra la lista: los seleccionados primero y después el resto, por orden alfabético.
+        // Solo se reordena al buscar o filtrar (no al marcar), para que las filas no salten bajo el ratón.
+        Runnable refrescarListaIng = () -> {
+            String filtro = normalizarTexto(txtBuscarIng.getText().trim());
+            boolean soloSel = chkSoloSel.isSelected();
+            List<Ingrediente> orden = new java.util.ArrayList<>(filasIng.keySet());
+            orden.sort((x, y) -> {
+                boolean sx = checksIng.get(x).isSelected();
+                boolean sy = checksIng.get(y).isSelected();
+                if (sx != sy) {
+                    return sx ? -1 : 1;
+                }
+                return collatorIng.compare(x.getNombre(), y.getNombre());
+            });
+
+            ingListPanel.removeAll();
+            int visibles = 0;
+            for (Ingrediente ing : orden) {
+                boolean sel = checksIng.get(ing).isSelected();
+                if (soloSel && !sel) {
+                    continue;
+                }
+                if (!filtro.isEmpty()
+                        && !normalizarTexto(ing.getNombre()).contains(filtro)
+                        && !normalizarTexto(ing.getCategoria()).contains(filtro)) {
+                    continue;
+                }
+                ingListPanel.add(filasIng.get(ing));
+                visibles++;
+            }
+            if (visibles == 0) {
+                JLabel vacio = new JLabel(soloSel && filtro.isEmpty()
+                        ? "Todavía no has seleccionado ningún ingrediente."
+                        : "No hay ingredientes que coincidan con la búsqueda.");
+                vacio.setFont(UITheme.FONT_SMALL);
+                vacio.setForeground(UITheme.getTextMuted());
+                vacio.setBorder(BorderFactory.createEmptyBorder(10, 4, 10, 4));
+                ingListPanel.add(vacio);
+            }
+            ingListPanel.revalidate();
+            ingListPanel.repaint();
+            SwingUtilities.invokeLater(() -> scrollIng.getVerticalScrollBar().setValue(0));
+        };
+        txtBuscarIng.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) { refrescarListaIng.run(); }
+            @Override
+            public void removeUpdate(DocumentEvent e) { refrescarListaIng.run(); }
+            @Override
+            public void changedUpdate(DocumentEvent e) { refrescarListaIng.run(); }
+        });
+        chkSoloSel.addActionListener(e -> refrescarListaIng.run());
+        refrescarListaIng.run();
+
+        JPanel cabeceraIng = new JPanel(new BorderLayout());
+        cabeceraIng.setOpaque(false);
+        cabeceraIng.add(UITheme.crearEtiquetaCampo("Ingredientes base de la receta (gramos)"), BorderLayout.WEST);
+        cabeceraIng.add(lblContador, BorderLayout.EAST);
+
+        JPanel barraBusqueda = new JPanel(new BorderLayout(12, 0));
+        barraBusqueda.setOpaque(false);
+        barraBusqueda.add(txtBuscarIng, BorderLayout.CENTER);
+        barraBusqueda.add(chkSoloSel, BorderLayout.EAST);
+
+        JPanel arribaIng = new JPanel(new BorderLayout(0, 8));
+        arribaIng.setOpaque(false);
+        arribaIng.add(cabeceraIng, BorderLayout.NORTH);
+        arribaIng.add(barraBusqueda, BorderLayout.CENTER);
+
+        JPanel seccionIng = new JPanel(new BorderLayout(0, 8));
+        seccionIng.setOpaque(false);
+        seccionIng.add(arribaIng, BorderLayout.NORTH);
+        seccionIng.add(scrollIng, BorderLayout.CENTER);
 
         JPanel contenido = new JPanel(new BorderLayout(0, 16));
         contenido.add(datos, BorderLayout.NORTH);
-        contenido.add(UITheme.crearGrupoCampo("Ingredientes base de la receta (gramos)", scrollIng),
-                BorderLayout.CENTER);
+        contenido.add(seccionIng, BorderLayout.CENTER);
 
         UITheme.RoundedButton btnCancelar = new UITheme.RoundedButton("Cancelar",
                 UITheme.RoundedButton.ButtonStyle.SECONDARY, 14);

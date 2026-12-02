@@ -1427,4 +1427,35 @@ public final class UITheme {
         sp.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         return sp;
     }
+
+    /** Campo de búsqueda con lupa y texto de ayuda gris mientras está vacío. */
+    public static JTextField crearCampoBusqueda(String textoAyuda) {
+        JTextField campo = new JTextField() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                // Lupa
+                int cy = getHeight() / 2;
+                g2.setColor(getTextMuted());
+                g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g2.draw(new Ellipse2D.Float(12, cy - 7, 11, 11));
+                g2.draw(new Line2D.Float(21, cy + 2, 25, cy + 6));
+                // Texto de ayuda
+                if (getText().isEmpty()) {
+                    g2.setFont(getFont());
+                    FontMetrics fm = g2.getFontMetrics();
+                    g2.drawString(textoAyuda, getInsets().left, (getHeight() + fm.getAscent() - fm.getDescent()) / 2);
+                }
+                g2.dispose();
+            }
+        };
+        estilizarCampoFormulario(campo);
+        campo.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(getBorderSubtle(), 1, true),
+                BorderFactory.createEmptyBorder(8, 34, 8, 12)));
+        return campo;
+    }
 }
