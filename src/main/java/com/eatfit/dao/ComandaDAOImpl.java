@@ -411,4 +411,93 @@ public class ComandaDAOImpl implements ComandaDAO {
         }
         return lista;
     }
+
+    @Override
+    public boolean cancelarComandaSiPendiente(int idComanda) {
+        String sqlUpdateComanda = "UPDATE comandas SET estado = 'CANCELADO', oculto = 1 WHERE id_comanda = ? AND estado = 'PENDIENTE'";
+        String sqlIngBoles = "SELECT bi.id_ingrediente, SUM(bi.cantidad_g) AS total_g " +
+                             "FROM bol_ingredientes bi " +
+                             "INNER JOIN boles_personalizados bp ON bi.id_bol = bp.id_bol " +
+                             "WHERE bp.id_comanda = ? " +
+                             "GROUP BY bi.id_ingrediente";
+        String sqlIngPlatos = "SELECT pfi.id_ingrediente, SUM(pfi.cantidad_g_base * cpf.cantidad) AS total_g " +
+                              "FROM comanda_platos_fijos cpf " +
+                              "INNER JOIN plato_fijo_ingredientes pfi ON cpf.id_plato_fijo = pfi.id_plato_fijo " +
+                              "WHERE cpf.id_comanda = ? " +
+                              "GROUP BY pfi.id_ingrediente";
+        String sqlRestoreStock = "UPDATE ingredientes SET stock_disponible_g = stock_disponible_g + ? WHERE id_ingrediente = ?";
+
+        Connection conn = null;
+        try {
+            conn = DatabaseConnection.getConnection();
+            conn.setAutoCommit(false);
+
+            // 1. Control de concurrencia: actualizar solo si sigue en PENDIENTE
+            int updated;
+            try (PreparedStatement psUpd = conn.prepareStatement(sqlUpdateComanda)) {
+                psUpd.setInt(1, idComanda);
+                updated = psUpd.executeUpdate();
+            }
+
+            if (updated == 0) {
+                conn.rollback();
+                return false;
+            }
+
+            // 2. Recuperar todos los ingredientes consumidos (boles + platos fijos)
+            Map<Integer, Integer> gramosARestaurar = new HashMap<>();
+
+            try (PreparedStatement psBoles = conn.prepareStatement(sqlIngBoles)) {
+                psBoles.setInt(1, idComanda);
+                try (ResultSet rs = psBoles.executeQuery()) {
+                    while (rs.next()) {
+                        gramosARestaurar.merge(rs.getInt("id_ingrediente"), rs.getInt("total_g"), Integer::sum);
+                    }
+                }
+            }
+
+            try (PreparedStatement psPlatos = conn.prepareStatement(sqlIngPlatos)) {
+                psPlatos.setInt(1, idComanda);
+                try (ResultSet rs = psPlatos.executeQuery()) {
+                    while (rs.next()) {
+                        gramosARestaurar.merge(rs.getInt("id_ingrediente"), rs.getInt("total_g"), Integer::sum);
+                    }
+                }
+            }
+
+            // 3. Devolver los gramos al stock de ingredientes
+            if (!gramosARestaurar.isEmpty()) {
+                try (PreparedStatement psStock = conn.prepareStatement(sqlRestoreStock)) {
+                    for (Map.Entry<Integer, Integer> entry : gramosARestaurar.entrySet()) {
+                        psStock.setInt(1, entry.getValue());
+                        psStock.setInt(2, entry.getKey());
+                        psStock.addBatch();
+                    }
+                    psStock.executeBatch();
+                }
+            }
+
+            conn.commit();
+            return true;
+        } catch (SQLException e) {
+            LOGGER.log(Level.SEVERE, "Error al cancelar la comanda #" + idComanda, e);
+            if (conn != null) {
+                try {
+                    conn.rollback();
+                } catch (SQLException ex) {
+                    LOGGER.log(Level.SEVERE, "Error en rollback al cancelar comanda", ex);
+                }
+            }
+            return false;
+        } finally {
+            if (conn != null) {
+                try {
+                    conn.setAutoCommit(true);
+                    conn.close();
+                } catch (SQLException e) {
+                    LOGGER.log(Level.FINEST, "Error cerrando conexión", e);
+                }
+            }
+        }
+    }
 }

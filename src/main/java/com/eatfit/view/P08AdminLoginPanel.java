@@ -98,7 +98,7 @@ public class P08AdminLoginPanel extends JPanel {
         sidebar.add(Box.createVerticalStrut(10));
 
         JLabel lblDescSide = new JLabel(
-                "<html>Acceso restringido para el control de inventario, stock en almacén, edición de platos fijos y supervisión de comandas en cocina (RN-07).</html>");
+                "<html>Acceso restringido para el control de inventario, stock en almacén, edición de platos fijos y supervisión de comandas en cocina.</html>");
         lblDescSide.setFont(UITheme.FONT_SMALL);
         lblDescSide.setForeground(new Color(255, 255, 255, 200));
         lblDescSide.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -269,7 +269,7 @@ public class P08AdminLoginPanel extends JPanel {
                 mainFrame.mostrarPantalla("P09");
             } else {
                 limpiarPin();
-                lblError.setText("Credenciales incorrectas (CU-06).");
+                lblError.setText("Credenciales incorrectas.");
                 verificarBloqueo();
             }
         } catch (IllegalStateException ex) {
@@ -297,7 +297,7 @@ public class P08AdminLoginPanel extends JPanel {
         timerBloqueo = new Timer(1000, e -> {
             if (adminController.estaBloqueado()) {
                 long segs = adminController.getSegundosBloqueoRestantes();
-                lblError.setText("Bloqueado (CL-13): Espera " + segs + "s.");
+                lblError.setText("Acceso bloqueado: Espera " + segs + "s.");
             } else {
                 ((Timer) e.getSource()).stop();
                 lblError.setText("Acceso restablecido. Puedes intentarlo de nuevo.");

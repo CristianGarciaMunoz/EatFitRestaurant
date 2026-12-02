@@ -64,7 +64,7 @@ public class P06ResumenComandaPanel extends JPanel {
         lblTit.setForeground(UITheme.getTextPrimary());
         headerLeft.add(lblTit);
 
-        JLabel lblSub = new JLabel("Revisa los boles y platos antes de confirmar. No se podrán modificar una vez enviados a cocina (RN-06).");
+        JLabel lblSub = new JLabel("Revisa los boles y platos antes de confirmar y enviar tu pedido a cocina.");
         lblSub.setFont(UITheme.FONT_SMALL);
         lblSub.setForeground(UITheme.getTextSecondary());
         headerLeft.add(lblSub);
@@ -235,7 +235,7 @@ public class P06ResumenComandaPanel extends JPanel {
             vacioPanel.setOpaque(false);
             vacioPanel.setBorder(BorderFactory.createEmptyBorder(60, 40, 40, 40));
 
-            JLabel lblVacio = new JLabel("Tu comanda está vacía (CL-05)");
+            JLabel lblVacio = new JLabel("Tu comanda está vacía");
             lblVacio.setFont(UITheme.FONT_TITLE_MD);
             lblVacio.setForeground(UITheme.getTextMuted());
             lblVacio.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -416,7 +416,7 @@ public class P06ResumenComandaPanel extends JPanel {
         if (bannerAlergenosMesa == null) return;
         bannerAlergenosMesa.removeAll();
 
-        JLabel lblTag = new JLabel("Alérgenos en tu pedido (RN-05): ");
+        JLabel lblTag = new JLabel("Alérgenos en tu pedido: ");
         lblTag.setIcon(UITheme.createAlertIcon(14, UITheme.getAlertWarnFg()));
         lblTag.setFont(UITheme.FONT_SMALL_BOLD);
         lblTag.setForeground(UITheme.getAlertWarnFg());
@@ -441,37 +441,36 @@ public class P06ResumenComandaPanel extends JPanel {
 
     private void confirmarPedido() {
         if (kioscoController.getCantidadTotalItems() == 0) {
-            JOptionPane.showMessageDialog(this, "No puedes confirmar una comanda vacía (CL-05).", "Aviso", JOptionPane.WARNING_MESSAGE);
+            UITheme.mostrarMensaje(this, "No puedes confirmar una comanda vacía.", "Aviso", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
-        int resp = JOptionPane.showConfirmDialog(this,
+        boolean confirmado = UITheme.mostrarConfirmacion(this,
                 "Vas a confirmar y enviar este pedido a cocina por un importe de "
                         + String.format("%.2f €", kioscoController.calcularPrecioTotalComanda())
-                        + ".\nUna vez confirmado, no podrá ser cancelado por el cliente (RN-06).\n¿Deseas continuar?",
-                "Confirmación de Pedido (Mesa " + kioscoController.getNumeroMesa() + ")",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.QUESTION_MESSAGE);
+                        + ".\n¿Deseas confirmar y enviar el pedido?",
+                "Confirmación de Pedido · Mesa " + kioscoController.getNumeroMesa(),
+                false);
 
-        if (resp == JOptionPane.YES_OPTION) {
+        if (confirmado) {
             try {
                 boolean exito = kioscoController.confirmarYEnviarPedido();
                 if (exito) {
                     mainFrame.actualizarBarraSuperior();
                     mainFrame.mostrarPantalla("P07");
                 } else {
-                    JOptionPane.showMessageDialog(this,
-                            "Error al persistir la comanda. Por favor, avisa al personal del restaurante (CL-12).",
+                    UITheme.mostrarMensaje(this,
+                            "Error al registrar la comanda. Por favor, avisa al personal del restaurante.",
                             "Error de Persistencia",
                             JOptionPane.ERROR_MESSAGE);
                 }
             } catch (IllegalStateException ex) {
-                JOptionPane.showMessageDialog(this,
+                UITheme.mostrarMensaje(this,
                         ex.getMessage(),
-                        "Stock Insuficiente (RN-03 / E-01)",
+                        "Stock Insuficiente",
                         JOptionPane.ERROR_MESSAGE);
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this,
+                UITheme.mostrarMensaje(this,
                         "Error inesperado: " + ex.getMessage(),
                         "Error",
                         JOptionPane.ERROR_MESSAGE);

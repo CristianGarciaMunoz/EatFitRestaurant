@@ -90,7 +90,7 @@ public class BolBuilderController {
             throw new IllegalArgumentException("El ingrediente no puede ser nulo.");
         }
         if (!ing.tieneStockSuficiente(gramos)) {
-            throw new IllegalStateException("Stock insuficiente para '" + ing.getNombre() + "' (RN-03).");
+            throw new IllegalStateException("Stock insuficiente para '" + ing.getNombre() + "'.");
         }
 
         // Lanza IllegalArgumentException (RN-02) o IllegalStateException (RN-01) si corresponde

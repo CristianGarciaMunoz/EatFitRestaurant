@@ -81,7 +81,7 @@ public class AdminController {
      */
     private void validarAccesoProtegido() {
         if (!sesionAdminActiva) {
-            throw new SecurityException("Acceso denegado: debes iniciar sesión en el panel de administración (RN-07).");
+            throw new SecurityException("Acceso denegado: debes iniciar sesión en el panel de administración.");
         }
     }
 

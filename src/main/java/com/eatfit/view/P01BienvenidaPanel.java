@@ -115,7 +115,8 @@ public class P01BienvenidaPanel extends JPanel {
         lblMesaBadge.setForeground(UITheme.getTextMuted());
         footerRow.add(lblMesaBadge, BorderLayout.WEST);
 
-        btnAdminAcceso = new JButton("Acceso personal ↗");
+        btnAdminAcceso = new JButton("Acceso personal", UITheme.createLockIcon(14, UITheme.getTextSecondary()));
+        btnAdminAcceso.setIconTextGap(6);
         btnAdminAcceso.setFont(UITheme.FONT_SMALL_BOLD);
         btnAdminAcceso.setForeground(UITheme.getTextSecondary());
         btnAdminAcceso.setBorderPainted(false);

@@ -78,7 +78,7 @@ public class KioscoController {
         }
         if (!plato.isDisponible() || !comandaService.validarStockDisponible(plato)) {
             throw new IllegalStateException(
-                    "El plato '" + plato.getNombre() + "' no se encuentra disponible actualmente (RN-03).");
+                    "El plato '" + plato.getNombre() + "' no se encuentra disponible actualmente.");
         }
         comandaActual.agregarPlatoFijo(plato);
         LOGGER.info("Plato fijo '" + plato.getNombre() + "' añadido a la comanda de la Mesa " + numeroMesa);
@@ -167,7 +167,7 @@ public class KioscoController {
      */
     public boolean confirmarYEnviarPedido() {
         if (getCantidadTotalItems() == 0) {
-            throw new IllegalStateException("No puedes enviar una comanda vacía a cocina (CL-05).");
+            throw new IllegalStateException("No puedes enviar una comanda vacía a cocina.");
         }
         boolean exito = comandaService.procesarYEnviarComanda(comandaActual);
         if (exito) {
@@ -225,9 +225,38 @@ public class KioscoController {
     public double getTotalAcumuladoMesa() {
         double total = 0.0;
         for (Comanda c : comandasEnviadasMesa) {
-            total += c.calcularPrecioTotalComanda();
+            if (!"CANCELADO".equalsIgnoreCase(c.getEstado())) {
+                total += c.calcularPrecioTotalComanda();
+            }
         }
         return total;
+    }
+
+    public int getCantidadComandasActivasMesa() {
+        int count = 0;
+        for (Comanda c : comandasEnviadasMesa) {
+            if (!"CANCELADO".equalsIgnoreCase(c.getEstado())) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Cancela una comanda de la mesa si todavía está en estado PENDIENTE,
+     * restaurando el stock en base de datos y actualizando su estado en sesión.
+     */
+    public boolean cancelarComandaSiPendiente(int idComanda) {
+        boolean cancelada = comandaService.cancelarComandaSiPendiente(idComanda);
+        if (cancelada) {
+            for (Comanda c : comandasEnviadasMesa) {
+                if (c.getIdComanda() == idComanda) {
+                    c.setEstado("CANCELADO");
+                    break;
+                }
+            }
+        }
+        return cancelada;
     }
 
     public double getTotalGeneralMesa() {

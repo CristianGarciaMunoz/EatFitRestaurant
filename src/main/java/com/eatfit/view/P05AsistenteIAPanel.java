@@ -278,9 +278,9 @@ public class P05AsistenteIAPanel extends JPanel {
             try {
                 kioscoController.agregarPlatoFijoAComanda(plato);
                 mainFrame.actualizarBarraSuperior();
-                JOptionPane.showMessageDialog(this, "¡" + plato.getNombre() + " añadido a tu comanda!", "Añadido", JOptionPane.INFORMATION_MESSAGE);
+                UITheme.mostrarMensaje(this, "¡" + plato.getNombre() + " añadido a tu comanda!", "Añadido", JOptionPane.INFORMATION_MESSAGE);
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, ex.getMessage(), "Aviso", JOptionPane.WARNING_MESSAGE);
+                UITheme.mostrarMensaje(this, ex.getMessage(), "Aviso", JOptionPane.WARNING_MESSAGE);
             }
         });
         card.add(btnAdd, BorderLayout.EAST);

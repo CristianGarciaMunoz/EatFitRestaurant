@@ -71,4 +71,14 @@ public interface ComandaDAO {
      * @return Lista de comandas de hoy
      */
     List<Comanda> listarComandasDeHoy();
+
+    /**
+     * Cancela atómicamente una comanda si y solo si sigue en estado PENDIENTE,
+     * marcándola como CANCELADO y oculto = 1, y restaurando en inventario los gramos
+     * de todos los ingredientes consumidos por sus boles personalizados y platos fijos.
+     *
+     * @param idComanda Identificador de la comanda
+     * @return {@code true} si se canceló y restauró el stock; {@code false} si ya no estaba PENDIENTE
+     */
+    boolean cancelarComandaSiPendiente(int idComanda);
 }

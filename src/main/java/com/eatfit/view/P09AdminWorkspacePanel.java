@@ -4,6 +4,7 @@ import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -11,14 +12,22 @@ import java.awt.Frame;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
+import java.text.Collator;
 import java.text.Normalizer;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import javax.swing.BorderFactory;
+import javax.swing.RowSorter;
+import javax.swing.SortOrder;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
+import javax.swing.table.TableModel;
+import javax.swing.table.TableRowSorter;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.Icon;
@@ -138,7 +147,7 @@ public class P09AdminWorkspacePanel extends JPanel {
         // Botones de Navegación del Workspace con Iconos Vectoriales
         sidebar.add(crearBotonSidebar("Inventario", UITheme.createBowlIcon(16, Color.WHITE), "TAB_INVENTARIO"));
         sidebar.add(Box.createVerticalStrut(10));
-        sidebar.add(crearBotonSidebar("Cocina (Kanban)", UITheme.createChipAiIcon(16, Color.WHITE), "TAB_COCINA"));
+        sidebar.add(crearBotonSidebar("Cocina", UITheme.createChipAiIcon(16, Color.WHITE), "TAB_COCINA"));
         sidebar.add(Box.createVerticalStrut(10));
         sidebar.add(crearBotonSidebar("Platos Fijos", UITheme.createLeafIcon(16, Color.WHITE), "TAB_PLATOS"));
         sidebar.add(Box.createVerticalStrut(10));
@@ -228,8 +237,8 @@ public class P09AdminWorkspacePanel extends JPanel {
 
         kpiGrid.add(crearKpiCard("TOTAL INGREDIENTES", lblKpiTotal, UITheme.getTextPrimary()));
         kpiGrid.add(crearKpiCard("ACTIVOS EN CARTA", lblKpiActivos, UITheme.getAlertOkFg()));
-        kpiGrid.add(crearKpiCard("STOCK BAJO (<1000g)", lblKpiBajoStock, UITheme.getAlertWarnFg()));
-        kpiGrid.add(crearKpiCard("AGOTADOS (0g, RN-03)", lblKpiAgotados, UITheme.getAlertErrFg()));
+        kpiGrid.add(crearKpiCard("STOCK BAJO", lblKpiBajoStock, UITheme.getAlertWarnFg()));
+        kpiGrid.add(crearKpiCard("AGOTADOS", lblKpiAgotados, UITheme.getAlertErrFg()));
 
         panelInventario.add(kpiGrid, BorderLayout.NORTH);
 
@@ -365,6 +374,11 @@ public class P09AdminWorkspacePanel extends JPanel {
         modeloIngredientes.setRowCount(0);
 
         List<Ingrediente> ingredientes = adminController.listarTodosIngredientes();
+        Collator collator = Collator.getInstance(new Locale("es", "ES"));
+        collator.setStrength(Collator.PRIMARY);
+        ingredientes.sort((a, b) -> collator.compare(
+                a.getNombre() != null ? a.getNombre() : "",
+                b.getNombre() != null ? b.getNombre() : ""));
         String filtroTexto = (txtBuscarIngrediente != null)
                 ? normalizarTexto(txtBuscarIngrediente.getText().trim())
                 : "";
@@ -441,18 +455,17 @@ public class P09AdminWorkspacePanel extends JPanel {
     private void modificarStockSeleccionado() {
         int fila = tablaIngredientes.getSelectedRow();
         if (fila < 0) {
-            JOptionPane.showMessageDialog(this, "Selecciona un ingrediente de la tabla.", "Aviso",
+            UITheme.mostrarMensaje(this, "Selecciona un ingrediente de la tabla.", "Aviso",
                     JOptionPane.WARNING_MESSAGE);
             return;
         }
 
-        int id = (int) modeloIngredientes.getValueAt(fila, 0);
-        String nombre = (String) modeloIngredientes.getValueAt(fila, 1);
+        int id = (int) modeloIngredientes.getValueAt(tablaIngredientes.convertRowIndexToModel(fila), 0);
+        String nombre = (String) modeloIngredientes.getValueAt(tablaIngredientes.convertRowIndexToModel(fila), 1);
 
-        String input = JOptionPane.showInputDialog(this,
+        String input = UITheme.mostrarEntrada(this,
                 "Nuevo stock en gramos para '" + nombre + "':",
-                "Modificar Stock (g)",
-                JOptionPane.QUESTION_MESSAGE);
+                "Modificar Stock");
 
         if (input != null && !input.trim().isEmpty()) {
             try {
@@ -461,11 +474,11 @@ public class P09AdminWorkspacePanel extends JPanel {
                     adminController.actualizarStock(id, gramos);
                     cargarTablaIngredientes();
                 } else {
-                    JOptionPane.showMessageDialog(this, "El stock debe ser mayor o igual a 0.", "Error",
+                    UITheme.mostrarMensaje(this, "El stock debe ser mayor o igual a 0.", "Error",
                             JOptionPane.ERROR_MESSAGE);
                 }
             } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this, "Introduce un número entero válido.", "Error",
+                UITheme.mostrarMensaje(this, "Introduce un número entero válido.", "Error",
                         JOptionPane.ERROR_MESSAGE);
             }
         }
@@ -474,22 +487,21 @@ public class P09AdminWorkspacePanel extends JPanel {
     private void eliminarIngredienteSeleccionado() {
         int fila = tablaIngredientes.getSelectedRow();
         if (fila < 0) {
-            JOptionPane.showMessageDialog(this, "Selecciona un ingrediente de la tabla.", "Aviso",
+            UITheme.mostrarMensaje(this, "Selecciona un ingrediente de la tabla.", "Aviso",
                     JOptionPane.WARNING_MESSAGE);
             return;
         }
 
-        int id = (int) modeloIngredientes.getValueAt(fila, 0);
-        String nombre = (String) modeloIngredientes.getValueAt(fila, 1);
+        int id = (int) modeloIngredientes.getValueAt(tablaIngredientes.convertRowIndexToModel(fila), 0);
+        String nombre = (String) modeloIngredientes.getValueAt(tablaIngredientes.convertRowIndexToModel(fila), 1);
 
-        int confirm = JOptionPane.showConfirmDialog(this,
+        boolean confirm = UITheme.mostrarConfirmacion(this,
                 "¿Deseas eliminar o desactivar el ingrediente '" + nombre
-                        + "'?\n(Si tiene pedidos históricos, se desactivará lógicamente según FA-01 de CU-07).",
+                        + "'?\nSi tiene pedidos históricos, se desactivará de la carta sin borrar el historial.",
                 "Confirmar Borrado",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.WARNING_MESSAGE);
+                true);
 
-        if (confirm == JOptionPane.YES_OPTION) {
+        if (confirm) {
             adminController.eliminarODesactivarIngrediente(id);
             cargarTablaIngredientes();
         }
@@ -556,7 +568,7 @@ public class P09AdminWorkspacePanel extends JPanel {
                 dialog.dispose();
                 cargarTablaIngredientes();
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(dialog, "Error en los datos introducidos: " + ex.getMessage(), "Error",
+                UITheme.mostrarMensaje(dialog, "Error en los datos introducidos: " + ex.getMessage(), "Error",
                         JOptionPane.ERROR_MESSAGE);
             }
         });
@@ -580,7 +592,7 @@ public class P09AdminWorkspacePanel extends JPanel {
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
 
-        JLabel lblTit = new JLabel("Tablero Kanban de Cocina (P10)");
+        JLabel lblTit = new JLabel("Tablero de Cocina");
         lblTit.setFont(UITheme.FONT_TITLE_LG);
         lblTit.setForeground(UITheme.getTextPrimary());
         header.add(lblTit, BorderLayout.WEST);
@@ -758,7 +770,7 @@ public class P09AdminWorkspacePanel extends JPanel {
         JPanel header = new JPanel(new BorderLayout());
         header.setOpaque(false);
 
-        JLabel lblTit = new JLabel("Mantenimiento de Platos Fijos de la Carta (CU-08)");
+        JLabel lblTit = new JLabel("Mantenimiento de Platos Fijos de la Carta");
         lblTit.setFont(UITheme.FONT_TITLE_LG);
         lblTit.setForeground(UITheme.getTextPrimary());
         header.add(lblTit, BorderLayout.WEST);
@@ -795,7 +807,7 @@ public class P09AdminWorkspacePanel extends JPanel {
         header.add(actions, BorderLayout.EAST);
         panelPlatosFijos.add(header, BorderLayout.NORTH);
 
-        String[] cols = { "ID", "Nombre", "Descripción", "Precio (€)", "Calorías", "Disponible (RN-03)" };
+        String[] cols = { "ID", "Nombre", "Descripción", "Precio (€)", "Calorías", "Disponible" };
         modeloPlatos = new DefaultTableModel(cols, 0) {
             @Override
             public boolean isCellEditable(int r, int c) {
@@ -820,6 +832,11 @@ public class P09AdminWorkspacePanel extends JPanel {
         modeloPlatos.setRowCount(0);
 
         platosFijosCache = adminController.listarTodosPlatosFijos();
+        Collator collator = Collator.getInstance(new Locale("es", "ES"));
+        collator.setStrength(Collator.PRIMARY);
+        platosFijosCache.sort((a, b) -> collator.compare(
+                a.getNombre() != null ? a.getNombre() : "",
+                b.getNombre() != null ? b.getNombre() : ""));
         for (PlatoFijo p : platosFijosCache) {
             modeloPlatos.addRow(new Object[] {
                     p.getIdPlatoFijo(),
@@ -835,11 +852,11 @@ public class P09AdminWorkspacePanel extends JPanel {
     private void editarPlatoSeleccionado() {
         int fila = tablaPlatos.getSelectedRow();
         if (fila < 0) {
-            JOptionPane.showMessageDialog(this, "Selecciona un plato fijo de la tabla.", "Aviso",
+            UITheme.mostrarMensaje(this, "Selecciona un plato fijo de la tabla.", "Aviso",
                     JOptionPane.WARNING_MESSAGE);
             return;
         }
-        int id = (int) modeloPlatos.getValueAt(fila, 0);
+        int id = (int) modeloPlatos.getValueAt(tablaPlatos.convertRowIndexToModel(fila), 0);
         PlatoFijo seleccionado = null;
         if (platosFijosCache != null) {
             for (PlatoFijo p : platosFijosCache) {
@@ -857,21 +874,21 @@ public class P09AdminWorkspacePanel extends JPanel {
     private void eliminarPlatoSeleccionado() {
         int fila = tablaPlatos.getSelectedRow();
         if (fila < 0) {
-            JOptionPane.showMessageDialog(this, "Selecciona un plato fijo de la tabla.", "Aviso",
+            UITheme.mostrarMensaje(this, "Selecciona un plato fijo de la tabla.", "Aviso",
                     JOptionPane.WARNING_MESSAGE);
             return;
         }
-        int id = (int) modeloPlatos.getValueAt(fila, 0);
-        String nombre = (String) modeloPlatos.getValueAt(fila, 1);
+        int modelRow = tablaPlatos.convertRowIndexToModel(fila);
+        int id = (int) modeloPlatos.getValueAt(modelRow, 0);
+        String nombre = (String) modeloPlatos.getValueAt(modelRow, 1);
 
-        int confirm = JOptionPane.showConfirmDialog(this,
+        boolean confirm = UITheme.mostrarConfirmacion(this,
                 "¿Deseas eliminar el plato fijo '" + nombre + "'?\n"
-                        + "(Si no tiene pedidos previos se borrará para siempre; si ya fue pedido en alguna comanda se ocultará de la carta).",
+                        + "Si no tiene pedidos previos se borrará para siempre; si ya fue pedido en alguna comanda se ocultará de la carta.",
                 "Confirmar Borrado de Plato Fijo",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.WARNING_MESSAGE);
+                true);
 
-        if (confirm == JOptionPane.YES_OPTION) {
+        if (confirm) {
             adminController.eliminarODesactivarPlatoFijo(id);
             cargarTablaPlatosFijos();
         }
@@ -992,7 +1009,7 @@ public class P09AdminWorkspacePanel extends JPanel {
                 dialog.dispose();
                 cargarTablaPlatosFijos();
             } catch (Exception ex) {
-                JOptionPane.showMessageDialog(dialog, "Error en los datos del plato: " + ex.getMessage(), "Error",
+                UITheme.mostrarMensaje(dialog, "Error en los datos del plato: " + ex.getMessage(), "Error",
                         JOptionPane.ERROR_MESSAGE);
             }
         });
@@ -1007,13 +1024,14 @@ public class P09AdminWorkspacePanel extends JPanel {
     private void toggleDisponibilidadPlatoSeleccionado() {
         int fila = tablaPlatos.getSelectedRow();
         if (fila < 0) {
-            JOptionPane.showMessageDialog(this, "Selecciona un plato fijo de la tabla.", "Aviso",
+            UITheme.mostrarMensaje(this, "Selecciona un plato fijo de la tabla.", "Aviso",
                     JOptionPane.WARNING_MESSAGE);
             return;
         }
 
-        int id = (int) modeloPlatos.getValueAt(fila, 0);
-        String estadoActual = (String) modeloPlatos.getValueAt(fila, 5);
+        int modelRow = tablaPlatos.convertRowIndexToModel(fila);
+        int id = (int) modeloPlatos.getValueAt(modelRow, 0);
+        String estadoActual = (String) modeloPlatos.getValueAt(modelRow, 5);
         boolean nuevoEstado = !estadoActual.contains("Disponible") || estadoActual.contains("No disponible");
 
         adminController.cambiarDisponibilidadPlato(id, nuevoEstado);
@@ -1036,15 +1054,71 @@ public class P09AdminWorkspacePanel extends JPanel {
         tabla.setSelectionBackground(UITheme.getBrandPrimary());
         tabla.setSelectionForeground(Color.WHITE);
 
+        // Ordenación por columnas en 3 estados: Ascendente -> Descendente -> Normal (por defecto)
+        TableRowSorter<TableModel> sorter = new TableRowSorter<>(tabla.getModel()) {
+            @Override
+            public void toggleSortOrder(int column) {
+                List<? extends SortKey> keys = getSortKeys();
+                if (keys != null && !keys.isEmpty() && keys.get(0).getColumn() == column) {
+                    SortOrder current = keys.get(0).getSortOrder();
+                    if (current == SortOrder.ASCENDING) {
+                        setSortKeys(Collections.singletonList(new SortKey(column, SortOrder.DESCENDING)));
+                    } else if (current == SortOrder.DESCENDING) {
+                        setSortKeys(Collections.emptyList());
+                    } else {
+                        setSortKeys(Collections.singletonList(new SortKey(column, SortOrder.ASCENDING)));
+                    }
+                } else {
+                    setSortKeys(Collections.singletonList(new SortKey(column, SortOrder.ASCENDING)));
+                }
+            }
+        };
+
+        Collator collator = Collator.getInstance(new Locale("es", "ES"));
+        collator.setStrength(Collator.PRIMARY);
+        Comparator<Object> comparadorInteligente = (o1, o2) -> {
+            if (o1 instanceof Number n1 && o2 instanceof Number n2) {
+                return Double.compare(n1.doubleValue(), n2.doubleValue());
+            }
+            String s1 = (o1 != null) ? o1.toString().trim() : "";
+            String s2 = (o2 != null) ? o2.toString().trim() : "";
+            Double d1 = extraerNumeroInicial(s1);
+            Double d2 = extraerNumeroInicial(s2);
+            if (d1 != null && d2 != null) {
+                return Double.compare(d1, d2);
+            }
+            return collator.compare(s1, s2);
+        };
+        for (int col = 0; col < tabla.getColumnCount(); col++) {
+            sorter.setComparator(col, comparadorInteligente);
+        }
+        tabla.setRowSorter(sorter);
+
         JTableHeader header = tabla.getTableHeader();
         header.setPreferredSize(new Dimension(100, 38));
         header.setReorderingAllowed(false);
+        header.setCursor(new Cursor(Cursor.HAND_CURSOR));
         header.setDefaultRenderer(new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value,
                     boolean isSelected, boolean hasFocus, int row, int column) {
                 JLabel label = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row,
                         column);
+                String texto = (value != null) ? value.toString() : "";
+                if (table.getRowSorter() != null) {
+                    int modelCol = table.convertColumnIndexToModel(column);
+                    for (RowSorter.SortKey key : table.getRowSorter().getSortKeys()) {
+                        if (key.getColumn() == modelCol) {
+                            if (key.getSortOrder() == SortOrder.ASCENDING) {
+                                texto += " ▲";
+                            } else if (key.getSortOrder() == SortOrder.DESCENDING) {
+                                texto += " ▼";
+                            }
+                            break;
+                        }
+                    }
+                }
+                label.setText(texto);
                 label.setOpaque(true);
                 label.setBackground(UITheme.getBrandPrimary());
                 label.setForeground(Color.WHITE);
@@ -1076,6 +1150,36 @@ public class P09AdminWorkspacePanel extends JPanel {
         tabla.setDefaultRenderer(Object.class, cellRenderer);
     }
 
+    private static Double extraerNumeroInicial(String s) {
+        if (s == null || s.isEmpty()) return null;
+        String limpio = s.replace("#", "").trim();
+        StringBuilder sb = new StringBuilder();
+        boolean vistoDigito = false;
+        boolean vistoPunto = false;
+        for (int i = 0; i < limpio.length(); i++) {
+            char ch = limpio.charAt(i);
+            if (Character.isDigit(ch)) {
+                sb.append(ch);
+                vistoDigito = true;
+            } else if ((ch == ',' || ch == '.') && vistoDigito && !vistoPunto) {
+                sb.append('.');
+                vistoPunto = true;
+            } else if (vistoDigito) {
+                break;
+            } else if (ch == '-' && sb.length() == 0) {
+                sb.append(ch);
+            } else {
+                return null;
+            }
+        }
+        if (!vistoDigito) return null;
+        try {
+            return Double.parseDouble(sb.toString());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
     public void refrescarDatosActivos() {
         // Guarda de seguridad esencial: si el admin no ha iniciado sesión, no invocar
         // métodos protegidos
@@ -1091,7 +1195,7 @@ public class P09AdminWorkspacePanel extends JPanel {
                 panelResumenDiario.refrescarDatos();
             }
         } catch (SecurityException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Acceso Denegado (RN-07)", JOptionPane.ERROR_MESSAGE);
+            UITheme.mostrarMensaje(this, ex.getMessage(), "Acceso Denegado", JOptionPane.ERROR_MESSAGE);
             mainFrame.mostrarPantalla("P08");
         }
     }

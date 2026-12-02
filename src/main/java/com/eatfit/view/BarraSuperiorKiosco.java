@@ -139,10 +139,9 @@ public class BarraSuperiorKiosco extends JPanel {
     }
 
     private void cambiarMesa() {
-        String input = JOptionPane.showInputDialog(this,
+        String input = UITheme.mostrarEntrada(this,
                 "Introduce el número de mesa (1-99):",
-                "Configurar Mesa",
-                JOptionPane.QUESTION_MESSAGE);
+                "Configurar Mesa");
         if (input != null && !input.trim().isEmpty()) {
             try {
                 int num = Integer.parseInt(input.trim());
@@ -151,11 +150,11 @@ public class BarraSuperiorKiosco extends JPanel {
                     actualizarEstado();
                     mainFrame.mostrarPantalla(mainFrame.getPantallaActual());
                 } else {
-                    JOptionPane.showMessageDialog(this, "El número de mesa debe estar entre 1 y 99.", "Aviso",
+                    UITheme.mostrarMensaje(this, "El número de mesa debe estar entre 1 y 99.", "Aviso",
                             JOptionPane.WARNING_MESSAGE);
                 }
             } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this, "Por favor, introduce un número válido.", "Error",
+                UITheme.mostrarMensaje(this, "Por favor, introduce un número válido.", "Error",
                         JOptionPane.ERROR_MESSAGE);
             }
         }
@@ -194,9 +193,7 @@ public class BarraSuperiorKiosco extends JPanel {
             }
         }
         if (btnMisPedidos != null) {
-            int numEnviados = (kioscoController.getComandasEnviadasMesa() != null)
-                    ? kioscoController.getComandasEnviadasMesa().size()
-                    : 0;
+            int numEnviados = kioscoController.getCantidadComandasActivasMesa();
             btnMisPedidos.setText("Mis Pedidos (" + numEnviados + ")");
             if ("P07".equals(actual)) {
                 btnMisPedidos.setStyle(UITheme.RoundedButton.ButtonStyle.TAB_ACTIVE);

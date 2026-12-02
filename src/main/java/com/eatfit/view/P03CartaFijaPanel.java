@@ -146,23 +146,23 @@ public class P03CartaFijaPanel extends JPanel {
         Color bg = disponible ? UITheme.getBgSurface() : UITheme.getBgSurfaceAlt();
 
         UITheme.RoundedPanel card = new UITheme.RoundedPanel(16, bg);
-        card.setLayout(new BorderLayout(0, 8));
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
-        card.setPreferredSize(new Dimension(380, 235));
-        card.setMaximumSize(new Dimension(420, 245));
 
         // 1. Cabecera: Icono vectorial bol saludable + Título + Precio en €
         JPanel topRow = new JPanel(new BorderLayout(10, 0));
         topRow.setOpaque(false);
+        topRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel lblIcono = new JLabel(UITheme.crearIconoBolSaludable(42));
         lblIcono.setPreferredSize(new Dimension(42, 42));
+        lblIcono.setVerticalAlignment(SwingConstants.TOP);
         topRow.add(lblIcono, BorderLayout.WEST);
 
         JPanel titlePricePanel = new JPanel(new BorderLayout(6, 0));
         titlePricePanel.setOpaque(false);
 
-        JLabel lblNombre = new JLabel("<html><div style='width:185px;'>" + plato.getNombre() + "</div></html>");
+        JLabel lblNombre = new JLabel("<html><div style='width:175px;'>" + plato.getNombre() + "</div></html>");
         lblNombre.setFont(new Font("Segoe UI", Font.BOLD, 16));
         lblNombre.setForeground(disponible ? UITheme.getTextPrimary() : UITheme.getTextMuted());
 
@@ -170,25 +170,28 @@ public class P03CartaFijaPanel extends JPanel {
         lblPrecio.setFont(new Font("Segoe UI", Font.BOLD, 18));
         lblPrecio.setForeground(disponible ? UITheme.getBrandPrimary() : UITheme.getTextMuted());
         lblPrecio.setHorizontalAlignment(SwingConstants.RIGHT);
+        lblPrecio.setVerticalAlignment(SwingConstants.TOP);
 
         titlePricePanel.add(lblNombre, BorderLayout.CENTER);
         titlePricePanel.add(lblPrecio, BorderLayout.EAST);
         topRow.add(titlePricePanel, BorderLayout.CENTER);
 
-        card.add(topRow, BorderLayout.NORTH);
+        card.add(topRow);
+        card.add(Box.createVerticalStrut(8));
 
-        // 2. Centro: Descripción breve (2 líneas) + Badges de kcal/macros y alérgenos
-        JPanel centerPanel = new JPanel(new BorderLayout(0, 6));
-        centerPanel.setOpaque(false);
-
-        JLabel lblDesc = new JLabel("<html><div style='width:310px; max-height:38px; overflow:hidden;'>"
+        // 2. Centro: Descripción breve (sin recorte/solapamiento) + Badges de kcal/macros y alérgenos
+        JLabel lblDesc = new JLabel("<html><div style='width:310px;'>"
                 + plato.getDescripcion() + "</div></html>");
         lblDesc.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         lblDesc.setForeground(UITheme.getTextSecondary());
-        centerPanel.add(lblDesc, BorderLayout.NORTH);
+        lblDesc.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.add(lblDesc);
+
+        card.add(Box.createVerticalStrut(8));
 
         JPanel pillsBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 3));
         pillsBox.setOpaque(false);
+        pillsBox.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         pillsBox.add(crearBadgeMacro(String.format("%.0f kcal", plato.getCaloriasTotales()), UITheme.getBgCanvas(), UITheme.getTextPrimary()));
         pillsBox.add(crearBadgeMacro(String.format("P: %.0fg", plato.getProteinasTotales()), UITheme.getBgSageSoft(), UITheme.getMacroProtein()));
@@ -199,12 +202,15 @@ public class P03CartaFijaPanel extends JPanel {
         for (Alergeno a : alers) {
             pillsBox.add(crearBadgeMacro(a.getNombre(), UITheme.getAlertWarnBg(), UITheme.getAlertWarnFg()));
         }
-        centerPanel.add(pillsBox, BorderLayout.CENTER);
-        card.add(centerPanel, BorderLayout.CENTER);
+        card.add(pillsBox);
+
+        card.add(Box.createVerticalGlue());
+        card.add(Box.createVerticalStrut(10));
 
         // 3. Pie: Botón "Añadir +" o estado agotado
         JPanel bottomRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         bottomRow.setOpaque(false);
+        bottomRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         if (disponible) {
             UITheme.RoundedButton btnAdd = new UITheme.RoundedButton("Añadir +", UITheme.RoundedButton.ButtonStyle.PRIMARY, 14);
@@ -214,23 +220,23 @@ public class P03CartaFijaPanel extends JPanel {
                 try {
                     kioscoController.agregarPlatoFijoAComanda(plato);
                     mainFrame.actualizarBarraSuperior();
-                    JOptionPane.showMessageDialog(this,
+                    UITheme.mostrarMensaje(this,
                             "¡" + plato.getNombre() + " añadido a tu comanda!",
                             "Plato Añadido",
                             JOptionPane.INFORMATION_MESSAGE);
                 } catch (Exception ex) {
-                    JOptionPane.showMessageDialog(this, ex.getMessage(), "Aviso", JOptionPane.WARNING_MESSAGE);
+                    UITheme.mostrarMensaje(this, ex.getMessage(), "Aviso", JOptionPane.WARNING_MESSAGE);
                 }
             });
             bottomRow.add(btnAdd);
         } else {
-            JLabel lblAgotado = new JLabel("Agotado · RN-03");
+            JLabel lblAgotado = new JLabel("Agotado");
             lblAgotado.setFont(UITheme.FONT_MICRO);
             lblAgotado.setForeground(UITheme.getAlertErrFg());
             bottomRow.add(lblAgotado);
         }
 
-        card.add(bottomRow, BorderLayout.SOUTH);
+        card.add(bottomRow);
         return card;
     }
 

@@ -235,7 +235,7 @@ public class P04BolBuilderPanel extends JPanel {
         aviso.setLayout(new BoxLayout(aviso, BoxLayout.Y_AXIS));
         aviso.setBorder(BorderFactory.createEmptyBorder(60, 60, 60, 60));
 
-        JLabel lblTit = new JLabel("Creador de boles temporalmente no disponible (CL-08)");
+        JLabel lblTit = new JLabel("Creador de boles temporalmente no disponible");
         lblTit.setIcon(UITheme.createAlertIcon(20, UITheme.getAlertWarnFg()));
         lblTit.setFont(UITheme.FONT_TITLE_MD);
         lblTit.setForeground(UITheme.getAlertWarnFg());
@@ -277,52 +277,59 @@ public class P04BolBuilderPanel extends JPanel {
         Color bg = agotado ? UITheme.getBgSurfaceAlt() : UITheme.getBgSurface();
 
         UITheme.RoundedPanel card = new UITheme.RoundedPanel(16, bg);
-        card.setLayout(new BorderLayout(0, 8));
-        card.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
-        card.setPreferredSize(new Dimension(250, 144));
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBorder(BorderFactory.createEmptyBorder(14, 14, 14, 14));
 
-        // Cabecera: Icono vectorial por categoría + Nombre (16px) + Precio/kcal (13px)
+        // Cabecera: Icono vectorial por categoría + Nombre (16px, multi-línea sin solapar) + Precio/kcal (13px)
         JPanel topRow = new JPanel(new BorderLayout(10, 0));
         topRow.setOpaque(false);
+        topRow.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel lblIcono = new JLabel(UITheme.crearIconoCategoriaIngrediente(ing.getCategoria(), 40));
         lblIcono.setPreferredSize(new Dimension(40, 40));
+        lblIcono.setVerticalAlignment(SwingConstants.TOP);
         topRow.add(lblIcono, BorderLayout.WEST);
 
         JPanel infoPanel = new JPanel();
         infoPanel.setLayout(new BoxLayout(infoPanel, BoxLayout.Y_AXIS));
         infoPanel.setOpaque(false);
 
-        JLabel lblNom = new JLabel("<html><div style='width:175px;'>" + ing.getNombre() + "</div></html>");
-        lblNom.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        JLabel lblNom = new JLabel("<html><div style='width:165px;'>" + ing.getNombre() + "</div></html>");
+        lblNom.setFont(new Font("Segoe UI", Font.BOLD, 15));
         lblNom.setForeground(agotado ? UITheme.getTextMuted() : UITheme.getTextPrimary());
+        lblNom.setAlignmentX(Component.LEFT_ALIGNMENT);
         infoPanel.add(lblNom);
 
-        infoPanel.add(Box.createVerticalStrut(3));
+        infoPanel.add(Box.createVerticalStrut(4));
 
         JLabel lblPrecio = new JLabel(String.format("%.2f €/100g · %.0f kcal", ing.getPrecio100g(), ing.getCalorias100g()));
         lblPrecio.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         lblPrecio.setForeground(UITheme.getTextSecondary());
+        lblPrecio.setAlignmentX(Component.LEFT_ALIGNMENT);
         infoPanel.add(lblPrecio);
 
         topRow.add(infoPanel, BorderLayout.CENTER);
-        card.add(topRow, BorderLayout.NORTH);
+        card.add(topRow);
 
-        // Centro/Pie: Macros (13px) + Spinner y botón
-        JPanel bottomStack = new JPanel(new BorderLayout(0, 6));
-        bottomStack.setOpaque(false);
+        card.add(Box.createVerticalStrut(8));
 
+        // Macros (13px) separados limpiamente
         JLabel lblMacros = new JLabel(String.format("P: %.0fg · C: %.0fg · G: %.0fg",
                 ing.getProteinas100g(), ing.getCarbohidratos100g(), ing.getGrasas100g()));
         lblMacros.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblMacros.setForeground(UITheme.getTextSecondary());
-        bottomStack.add(lblMacros, BorderLayout.NORTH);
+        lblMacros.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.add(lblMacros);
+
+        card.add(Box.createVerticalGlue());
+        card.add(Box.createVerticalStrut(10));
 
         JPanel east = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         east.setOpaque(false);
+        east.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         if (agotado) {
-            JLabel lblAg = new JLabel("Agotado · RN-03");
+            JLabel lblAg = new JLabel("Agotado");
             lblAg.setFont(UITheme.FONT_SMALL_BOLD);
             lblAg.setForeground(UITheme.getAlertErrFg());
             east.add(lblAg);
@@ -425,8 +432,7 @@ public class P04BolBuilderPanel extends JPanel {
             east.add(btnAdd);
         }
 
-        bottomStack.add(east, BorderLayout.SOUTH);
-        card.add(bottomStack, BorderLayout.SOUTH);
+        card.add(east);
         return card;
     }
 
@@ -591,7 +597,7 @@ public class P04BolBuilderPanel extends JPanel {
 
     private void confirmarBolAPedido() {
         if (bolBuilderController.getCantidadIngredientesActuales() == 0) {
-            JOptionPane.showMessageDialog(this, "Añade al menos un ingrediente a tu bol.", "Aviso", JOptionPane.WARNING_MESSAGE);
+            UITheme.mostrarMensaje(this, "Añade al menos un ingrediente a tu bol.", "Aviso", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -604,7 +610,7 @@ public class P04BolBuilderPanel extends JPanel {
         actualizarMetricasEnVivo();
         cargarIngredientesCategoria();
 
-        JOptionPane.showMessageDialog(this,
+        UITheme.mostrarMensaje(this,
                 "¡Tu bol personalizado se ha añadido a la comanda de la mesa!",
                 "Bol Añadido",
                 JOptionPane.INFORMATION_MESSAGE);

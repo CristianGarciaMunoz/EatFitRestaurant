@@ -199,7 +199,7 @@ public class P07EstadoPedidoPanel extends JPanel {
             lblMesaCabecera.setText("Mesa " + String.format("%02d", kioscoController.getNumeroMesa()));
         }
         if (lblCantidadRondas != null) {
-            lblCantidadRondas.setText(String.valueOf(comandas.size()));
+            lblCantidadRondas.setText(String.valueOf(kioscoController.getCantidadComandasActivasMesa()));
         }
         if (lblTotalAcumuladoMesa != null) {
             lblTotalAcumuladoMesa.setText(String.format("%.2f €", kioscoController.getTotalAcumuladoMesa()));
@@ -235,13 +235,14 @@ public class P07EstadoPedidoPanel extends JPanel {
                     fila.setOpaque(false);
                     fila.setBorder(BorderFactory.createEmptyBorder(6, 2, 6, 2));
 
+                    boolean cancelada = "CANCELADO".equalsIgnoreCase(c.getEstado());
                     JLabel lblId = new JLabel("Comanda #" + c.getIdComanda() + " (" + formatearEstadoCorto(c.getEstado()) + ")");
                     lblId.setFont(UITheme.FONT_SMALL);
-                    lblId.setForeground(UITheme.getTextSecondary());
+                    lblId.setForeground(cancelada ? UITheme.getAlertErrFg() : UITheme.getTextSecondary());
 
-                    JLabel lblImp = new JLabel(String.format("%.2f €", c.calcularPrecioTotalComanda()));
+                    JLabel lblImp = new JLabel(cancelada ? "0.00 €" : String.format("%.2f €", c.calcularPrecioTotalComanda()));
                     lblImp.setFont(UITheme.FONT_SMALL_BOLD);
-                    lblImp.setForeground(UITheme.getTextPrimary());
+                    lblImp.setForeground(cancelada ? UITheme.getTextMuted() : UITheme.getTextPrimary());
 
                     fila.add(lblId, BorderLayout.WEST);
                     fila.add(lblImp, BorderLayout.EAST);
@@ -288,7 +289,7 @@ public class P07EstadoPedidoPanel extends JPanel {
         card.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
         card.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        // Cabecera: Comanda #ID a la izq, Importe a la der
+        // Cabecera: Comanda #ID a la izq, Importe + Botón Cancelar a la der
         JPanel topRow = new JPanel(new BorderLayout(8, 0));
         topRow.setOpaque(false);
         topRow.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -297,12 +298,30 @@ public class P07EstadoPedidoPanel extends JPanel {
         lblId.setFont(UITheme.FONT_TITLE_MD);
         lblId.setForeground(UITheme.getTextPrimary());
 
-        JLabel lblImp = new JLabel(String.format("%.2f €", c.calcularPrecioTotalComanda()));
+        JPanel rightTop = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        rightTop.setOpaque(false);
+
+        boolean esPendiente = "PENDIENTE".equalsIgnoreCase(c.getEstado());
+        boolean esCancelado = "CANCELADO".equalsIgnoreCase(c.getEstado());
+
+        JLabel lblImp = new JLabel(esCancelado ? "0.00 €" : String.format("%.2f €", c.calcularPrecioTotalComanda()));
         lblImp.setFont(new Font("Segoe UI", Font.BOLD, 18));
-        lblImp.setForeground(UITheme.getBrandPrimary());
+        lblImp.setForeground(esCancelado ? UITheme.getTextMuted() : UITheme.getBrandPrimary());
+        rightTop.add(lblImp);
+
+        if (esPendiente) {
+            UITheme.RoundedButton btnCancelar = new UITheme.RoundedButton(
+                    "Cancelar pedido",
+                    UITheme.RoundedButton.ButtonStyle.DANGER,
+                    12);
+            btnCancelar.setPreferredSize(new Dimension(132, 32));
+            btnCancelar.setFont(UITheme.FONT_SMALL_BOLD);
+            btnCancelar.addActionListener(e -> confirmarCancelacionComanda(c));
+            rightTop.add(btnCancelar);
+        }
 
         topRow.add(lblId, BorderLayout.WEST);
-        topRow.add(lblImp, BorderLayout.EAST);
+        topRow.add(rightTop, BorderLayout.EAST);
         card.add(topRow);
 
         card.add(Box.createVerticalStrut(8));
@@ -339,12 +358,48 @@ public class P07EstadoPedidoPanel extends JPanel {
 
         card.add(Box.createVerticalStrut(12));
 
-        // Stepper visual de 3 pasos sincronizado con el estado real en BD
-        JPanel stepper = crearStepperVisual(c.getEstado());
-        stepper.setAlignmentX(Component.LEFT_ALIGNMENT);
-        card.add(stepper);
+        // Stepper visual de 3 pasos sincronizado con el estado real en BD (o badge Cancelado)
+        if (esCancelado) {
+            UITheme.RoundedPanel badgeCancelado = new UITheme.RoundedPanel(10, UITheme.getAlertErrBg());
+            badgeCancelado.setLayout(new FlowLayout(FlowLayout.CENTER, 8, 8));
+            badgeCancelado.setAlignmentX(Component.LEFT_ALIGNMENT);
+            badgeCancelado.setMaximumSize(new Dimension(720, 38));
+            JLabel lblCanc = new JLabel("CANCELADO · Stock restaurado e importe excluido de la cuenta");
+            lblCanc.setFont(UITheme.FONT_SMALL_BOLD);
+            lblCanc.setForeground(UITheme.getAlertErrFg());
+            badgeCancelado.add(lblCanc);
+            card.add(badgeCancelado);
+        } else {
+            JPanel stepper = crearStepperVisual(c.getEstado());
+            stepper.setAlignmentX(Component.LEFT_ALIGNMENT);
+            card.add(stepper);
+        }
 
         return card;
+    }
+
+    private void confirmarCancelacionComanda(Comanda c) {
+        boolean confirmado = UITheme.mostrarConfirmacion(this,
+                "¿Seguro que deseas cancelar la Comanda #" + c.getIdComanda() + "? Esta acción no se puede deshacer.",
+                "Confirmar Cancelación",
+                true);
+
+        if (confirmado) {
+            boolean ok = kioscoController.cancelarComandaSiPendiente(c.getIdComanda());
+            if (ok) {
+                UITheme.mostrarMensaje(this,
+                        "La Comanda #" + c.getIdComanda() + " ha sido cancelada y sus ingredientes se han devuelto al inventario.",
+                        "Pedido Cancelado",
+                        JOptionPane.INFORMATION_MESSAGE);
+            } else {
+                UITheme.mostrarMensaje(this,
+                        "No se pudo cancelar la Comanda #" + c.getIdComanda() + " porque cocina ya ha comenzado a prepararla.",
+                        "No se puede cancelar",
+                        JOptionPane.WARNING_MESSAGE);
+            }
+            iniciarPantallaEstado();
+            mainFrame.actualizarBarraSuperior();
+        }
     }
 
     private JPanel crearStepperVisual(String estado) {
@@ -427,11 +482,11 @@ public class P07EstadoPedidoPanel extends JPanel {
 
         String mensaje;
         String titulo;
-        int tipoMensaje;
+        boolean esAdvertencia;
 
         if (countSinServir > 0) {
             titulo = "Atención: Pedidos sin servir";
-            tipoMensaje = JOptionPane.WARNING_MESSAGE;
+            esAdvertencia = true;
             mensaje = "¡Atención! Todavía tienes " + countSinServir
                     + (countSinServir == 1 ? " pedido sin servir en cocina:\n" : " pedidos sin servir en cocina:\n")
                     + sinServirDetalle
@@ -440,19 +495,13 @@ public class P07EstadoPedidoPanel extends JPanel {
                     + "¿Estás seguro de que deseas finalizar e ir a pagar en mostrador?";
         } else {
             titulo = "Finalizar Servicio de Mesa";
-            tipoMensaje = JOptionPane.QUESTION_MESSAGE;
+            esAdvertencia = false;
             mensaje = "Se cerrará la sesión de la Mesa " + kioscoController.getNumeroMesa() + ".\n"
                     + "Importe total a pagar en mostrador: " + String.format("%.2f €", totalAcumulado) + ".\n"
                     + "¿Deseas finalizar el servicio de la mesa?";
         }
 
-        int resp = JOptionPane.showConfirmDialog(this,
-                mensaje,
-                titulo,
-                JOptionPane.YES_NO_OPTION,
-                tipoMensaje);
-
-        if (resp == JOptionPane.YES_OPTION) {
+        if (UITheme.mostrarConfirmacion(this, mensaje, titulo, esAdvertencia)) {
             kioscoController.reiniciarSesionMesa();
             mainFrame.actualizarBarraSuperior();
             mainFrame.mostrarPantalla("P01");

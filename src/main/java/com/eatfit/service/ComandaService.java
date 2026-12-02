@@ -1,5 +1,9 @@
 package com.eatfit.service;
 
+import java.util.List;
+import java.util.Map;
+import java.util.logging.Logger;
+
 import com.eatfit.dao.ComandaDAO;
 import com.eatfit.dao.ComandaDAOImpl;
 import com.eatfit.dao.IngredienteDAO;
@@ -9,14 +13,11 @@ import com.eatfit.model.Comanda;
 import com.eatfit.model.LineaBol;
 import com.eatfit.model.PlatoFijo;
 
-import java.util.List;
-import java.util.Map;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-
 /**
- * Servicio encargado de orquestar la recepción de comandas de mesa, validaciones de negocio
- * (RN-01 límite de ingredientes, RN-03 control previo de stock, CL-05 comanda no vacía)
+ * Servicio encargado de orquestar la recepción de comandas de mesa,
+ * validaciones de negocio
+ * (RN-01 límite de ingredientes, RN-03 control previo de stock, CL-05 comanda
+ * no vacía)
  * y delegación en la transacción atómica de persistencia (CL-10).
  */
 public class ComandaService {
@@ -37,7 +38,8 @@ public class ComandaService {
     }
 
     /**
-     * Valida que un bol personalizado no exceda el límite máximo de 8 ingredientes (RN-01).
+     * Valida que un bol personalizado no exceda el límite máximo de 8 ingredientes
+     * (RN-01).
      */
     public boolean validarLimiteIngredientes(BolPersonalizado bol) {
         if (bol == null || bol.getLineasIngredientes() == null) {
@@ -47,7 +49,8 @@ public class ComandaService {
     }
 
     /**
-     * Comprueba en memoria si cada ingrediente del bol personalizado cuenta con stock suficiente (RN-03).
+     * Comprueba en memoria si cada ingrediente del bol personalizado cuenta con
+     * stock suficiente (RN-03).
      */
     public boolean validarStockDisponible(BolPersonalizado bol) {
         if (bol == null || bol.getLineasIngredientes() == null) {
@@ -62,7 +65,8 @@ public class ComandaService {
     }
 
     /**
-     * Comprueba si todos los ingredientes de la receta base de un plato fijo tienen stock suficiente (RN-03).
+     * Comprueba si todos los ingredientes de la receta base de un plato fijo tienen
+     * stock suficiente (RN-03).
      */
     public boolean validarStockDisponible(PlatoFijo plato) {
         if (plato == null || !plato.isDisponible() || plato.getIngredientesBase() == null) {
@@ -77,12 +81,15 @@ public class ComandaService {
     }
 
     /**
-     * Procesa, valida y envía una comanda a cocina ejecutando la transacción atómica con descuento de stock (CL-10).
+     * Procesa, valida y envía una comanda a cocina ejecutando la transacción
+     * atómica con descuento de stock (CL-10).
      *
      * @param comanda Comanda a procesar
      * @return {@code true} si la comanda se procesó y guardó con éxito
-     * @throws IllegalArgumentException Si la comanda está vacía (CL-05) o viola reglas de pesaje
-     * @throws IllegalStateException Si algún bol supera 8 ingredientes (RN-01) o falta stock en BD (E-01 / RN-03)
+     * @throws IllegalArgumentException Si la comanda está vacía (CL-05) o viola
+     *                                  reglas de pesaje
+     * @throws IllegalStateException    Si algún bol supera 8 ingredientes (RN-01) o
+     *                                  falta stock en BD (E-01 / RN-03)
      */
     public boolean procesarYEnviarComanda(Comanda comanda) {
         if (comanda == null) {
@@ -138,5 +145,12 @@ public class ComandaService {
 
     public List<Comanda> obtenerComandasDeHoy() {
         return comandaDAO.listarComandasDeHoy();
+    }
+
+    public boolean cancelarComandaSiPendiente(int idComanda) {
+        if (idComanda <= 0) {
+            return false;
+        }
+        return comandaDAO.cancelarComandaSiPendiente(idComanda);
     }
 }

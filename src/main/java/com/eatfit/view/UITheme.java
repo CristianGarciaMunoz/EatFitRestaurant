@@ -1030,4 +1030,195 @@ public final class UITheme {
         int ty = y + (size + fm.getAscent() - fm.getDescent()) / 2;
         g2.drawString(initials, tx, ty);
     }
+
+    // ========================================================
+    // DIÁLOGOS MODALES PERSONALIZADOS (Estilo EatFit Claro / Oscuro)
+    // ========================================================
+
+    public static void mostrarMensaje(Component parent, String mensaje, String titulo, int tipo) {
+        Window owner = (parent != null) ? SwingUtilities.getWindowAncestor(parent) : null;
+        JDialog dialog = new JDialog(owner, titulo, Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setUndecorated(true);
+        dialog.setBackground(new Color(0, 0, 0, 0));
+
+        RoundedPanel root = crearContenedorDialogo(titulo, mensaje, tipo);
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        btnRow.setOpaque(false);
+        btnRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        RoundedButton btnOk = new RoundedButton("Aceptar", RoundedButton.ButtonStyle.PRIMARY, 14);
+        btnOk.setPreferredSize(new Dimension(115, 38));
+        btnOk.addActionListener(e -> dialog.dispose());
+        btnRow.add(btnOk);
+
+        root.add(Box.createVerticalStrut(20));
+        root.add(btnRow);
+
+        dialog.setContentPane(root);
+        dialog.pack();
+        dialog.setLocationRelativeTo(parent);
+        dialog.setVisible(true);
+    }
+
+    public static boolean mostrarConfirmacion(Component parent, String mensaje, String titulo, boolean esAdvertencia) {
+        Window owner = (parent != null) ? SwingUtilities.getWindowAncestor(parent) : null;
+        JDialog dialog = new JDialog(owner, titulo, Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setUndecorated(true);
+        dialog.setBackground(new Color(0, 0, 0, 0));
+
+        final boolean[] confirmado = {false};
+        int tipo = esAdvertencia ? JOptionPane.WARNING_MESSAGE : JOptionPane.QUESTION_MESSAGE;
+        RoundedPanel root = crearContenedorDialogo(titulo, mensaje, tipo);
+
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        btnRow.setOpaque(false);
+        btnRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        RoundedButton btnCancelar = new RoundedButton("Cancelar", RoundedButton.ButtonStyle.SECONDARY, 14);
+        btnCancelar.setPreferredSize(new Dimension(110, 38));
+        btnCancelar.addActionListener(e -> {
+            confirmado[0] = false;
+            dialog.dispose();
+        });
+
+        RoundedButton btnConfirmar = new RoundedButton(
+                "Confirmar",
+                esAdvertencia ? RoundedButton.ButtonStyle.DANGER : RoundedButton.ButtonStyle.PRIMARY,
+                14);
+        btnConfirmar.setPreferredSize(new Dimension(120, 38));
+        btnConfirmar.addActionListener(e -> {
+            confirmado[0] = true;
+            dialog.dispose();
+        });
+
+        btnRow.add(btnCancelar);
+        btnRow.add(btnConfirmar);
+
+        root.add(Box.createVerticalStrut(20));
+        root.add(btnRow);
+
+        dialog.setContentPane(root);
+        dialog.pack();
+        dialog.setLocationRelativeTo(parent);
+        dialog.setVisible(true);
+        return confirmado[0];
+    }
+
+    public static String mostrarEntrada(Component parent, String mensaje, String titulo) {
+        Window owner = (parent != null) ? SwingUtilities.getWindowAncestor(parent) : null;
+        JDialog dialog = new JDialog(owner, titulo, Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setUndecorated(true);
+        dialog.setBackground(new Color(0, 0, 0, 0));
+
+        final String[] resultado = {null};
+        RoundedPanel root = crearContenedorDialogo(titulo, mensaje, JOptionPane.QUESTION_MESSAGE);
+
+        JTextField txtInput = new JTextField();
+        txtInput.setFont(FONT_BODY_BOLD);
+        estilizarCampoTexto(txtInput);
+        txtInput.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(getBorderSubtle(), 1, true),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)));
+        txtInput.setPreferredSize(new Dimension(340, 40));
+        txtInput.setMaximumSize(new Dimension(400, 40));
+        txtInput.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        root.add(Box.createVerticalStrut(14));
+        root.add(txtInput);
+
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        btnRow.setOpaque(false);
+        btnRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        RoundedButton btnCancelar = new RoundedButton("Cancelar", RoundedButton.ButtonStyle.SECONDARY, 14);
+        btnCancelar.setPreferredSize(new Dimension(110, 38));
+        btnCancelar.addActionListener(e -> dialog.dispose());
+
+        Runnable aceptar = () -> {
+            resultado[0] = txtInput.getText();
+            dialog.dispose();
+        };
+        txtInput.addActionListener(e -> aceptar.run());
+
+        RoundedButton btnAceptar = new RoundedButton("Aceptar", RoundedButton.ButtonStyle.PRIMARY, 14);
+        btnAceptar.setPreferredSize(new Dimension(110, 38));
+        btnAceptar.addActionListener(e -> aceptar.run());
+
+        btnRow.add(btnCancelar);
+        btnRow.add(btnAceptar);
+
+        root.add(Box.createVerticalStrut(18));
+        root.add(btnRow);
+
+        dialog.setContentPane(root);
+        dialog.pack();
+        dialog.setLocationRelativeTo(parent);
+        SwingUtilities.invokeLater(txtInput::requestFocusInWindow);
+        dialog.setVisible(true);
+        return resultado[0];
+    }
+
+    private static RoundedPanel crearContenedorDialogo(String titulo, String mensaje, int tipo) {
+        RoundedPanel root = new RoundedPanel(20, getBgSurface(), getBorderSubtle(), true);
+        root.setLayout(new BoxLayout(root, BoxLayout.Y_AXIS));
+        root.setBorder(BorderFactory.createEmptyBorder(24, 26, 22, 26));
+
+        JPanel topRow = new JPanel(new BorderLayout(14, 0));
+        topRow.setOpaque(false);
+        topRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        Color badgeBg;
+        Color badgeFg;
+        Icon icono;
+        if (tipo == JOptionPane.ERROR_MESSAGE) {
+            badgeBg = getAlertErrBg();
+            badgeFg = getAlertErrFg();
+            icono = createAlertIcon(22, badgeFg);
+        } else if (tipo == JOptionPane.WARNING_MESSAGE) {
+            badgeBg = getAlertWarnBg();
+            badgeFg = getAlertWarnFg();
+            icono = createAlertIcon(22, badgeFg);
+        } else if (tipo == JOptionPane.INFORMATION_MESSAGE) {
+            badgeBg = getAlertOkBg();
+            badgeFg = getAlertOkFg();
+            icono = createCheckIcon(22, badgeFg);
+        } else {
+            badgeBg = getBgSageSoft();
+            badgeFg = getBrandPrimary();
+            icono = createBowlIcon(22, badgeFg);
+        }
+
+        RoundedPanel iconBox = new RoundedPanel(14, badgeBg, badgeBg, false);
+        iconBox.setPreferredSize(new Dimension(44, 44));
+        iconBox.setLayout(new GridBagLayout());
+        iconBox.add(new JLabel(icono));
+
+        JPanel iconWrapper = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        iconWrapper.setOpaque(false);
+        iconWrapper.add(iconBox);
+        topRow.add(iconWrapper, BorderLayout.WEST);
+
+        JPanel textCol = new JPanel();
+        textCol.setLayout(new BoxLayout(textCol, BoxLayout.Y_AXIS));
+        textCol.setOpaque(false);
+
+        JLabel lblTit = new JLabel(titulo != null ? titulo : "EatFit Restaurant");
+        lblTit.setFont(FONT_TITLE_MD);
+        lblTit.setForeground(getTextPrimary());
+        lblTit.setAlignmentX(Component.LEFT_ALIGNMENT);
+        textCol.add(lblTit);
+
+        textCol.add(Box.createVerticalStrut(8));
+
+        String htmlMsg = (mensaje != null ? mensaje : "").replace("\n", "<br>");
+        JLabel lblMsg = new JLabel("<html><div style='width:340px;'>" + htmlMsg + "</div></html>");
+        lblMsg.setFont(FONT_BODY);
+        lblMsg.setForeground(getTextSecondary());
+        lblMsg.setAlignmentX(Component.LEFT_ALIGNMENT);
+        textCol.add(lblMsg);
+
+        topRow.add(textCol, BorderLayout.CENTER);
+        root.add(topRow);
+        return root;
+    }
 }
