@@ -146,13 +146,15 @@ public class P09AdminWorkspacePanel extends JPanel {
         sidebar.add(Box.createVerticalStrut(32));
 
         // Botones de Navegación del Workspace con Iconos Vectoriales
-        sidebar.add(crearBotonSidebar("Inventario", UITheme.createBowlIcon(16, Color.WHITE), "TAB_INVENTARIO"));
+        // (los botones son claros en modo claro, así que el icono va en verde de marca)
+        Color colorIconoSidebar = UITheme.isDarkMode() ? Color.WHITE : UITheme.getBrandPrimary();
+        sidebar.add(crearBotonSidebar("Inventario", UITheme.createBowlIcon(16, colorIconoSidebar), "TAB_INVENTARIO"));
         sidebar.add(Box.createVerticalStrut(10));
-        sidebar.add(crearBotonSidebar("Cocina", UITheme.createChipAiIcon(16, Color.WHITE), "TAB_COCINA"));
+        sidebar.add(crearBotonSidebar("Cocina", UITheme.createChipAiIcon(16, colorIconoSidebar), "TAB_COCINA"));
         sidebar.add(Box.createVerticalStrut(10));
-        sidebar.add(crearBotonSidebar("Platos Fijos", UITheme.createLeafIcon(16, Color.WHITE), "TAB_PLATOS"));
+        sidebar.add(crearBotonSidebar("Platos Fijos", UITheme.createLeafIcon(16, colorIconoSidebar), "TAB_PLATOS"));
         sidebar.add(Box.createVerticalStrut(10));
-        sidebar.add(crearBotonSidebar("Resumen del Día", UITheme.createBoltIcon(16, Color.WHITE), "TAB_RESUMEN"));
+        sidebar.add(crearBotonSidebar("Resumen del Día", UITheme.createBoltIcon(16, colorIconoSidebar), "TAB_RESUMEN"));
 
         sidebar.add(Box.createVerticalGlue());
 
@@ -326,7 +328,7 @@ public class P09AdminWorkspacePanel extends JPanel {
         actionsBox.add(btnStock);
 
         UITheme.RoundedButton btnEliminar = new UITheme.RoundedButton("Borrar",
-                UITheme.createTrashIcon(14, Color.WHITE), UITheme.RoundedButton.ButtonStyle.DANGER, 14);
+                UITheme.createTrashIcon(14, UITheme.getAlertErrFg()), UITheme.RoundedButton.ButtonStyle.DANGER, 14);
         btnEliminar.setPreferredSize(new Dimension(95, 36));
         btnEliminar.addActionListener(e -> eliminarIngredienteSeleccionado());
         actionsBox.add(btnEliminar);
@@ -539,16 +541,9 @@ public class P09AdminWorkspacePanel extends JPanel {
     }
 
     private void abrirModalIngrediente(Ingrediente ingEditar) {
-        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this),
-                (ingEditar == null ? "Nuevo Ingrediente" : "Editar Ingrediente"), true);
-        dialog.setLayout(new BorderLayout());
-        dialog.setSize(480, 520);
-        dialog.setLocationRelativeTo(this);
-
-        JPanel form = new JPanel(new GridLayout(0, 2, 10, 10));
-        form.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-
         boolean editando = ingEditar != null;
+        JDialog dialog = UITheme.crearDialogoModal(this, editando ? "Editar Ingrediente" : "Nuevo Ingrediente");
+
         JTextField txtNombre = new JTextField(editando ? ingEditar.getNombre() : "");
         JComboBox<String> cmbCat = new JComboBox<>(new String[] { "Base", "Proteína", "Vegetal", "Topping", "Salsa" });
         if (editando) {
@@ -562,31 +557,39 @@ public class P09AdminWorkspacePanel extends JPanel {
         JTextField txtStock = new JTextField(editando ? String.valueOf(ingEditar.getStockDisponibleG()) : "5000");
         JCheckBox chkActivo = new JCheckBox("Activo en carta", !editando || ingEditar.isActivo());
 
-        form.add(new JLabel("Nombre:"));
-        form.add(txtNombre);
-        form.add(new JLabel("Categoría:"));
-        form.add(cmbCat);
-        form.add(new JLabel("Calorías/100g:"));
-        form.add(txtCal);
-        form.add(new JLabel("Proteínas/100g (g):"));
-        form.add(txtProt);
-        form.add(new JLabel("Carbohidratos/100g (g):"));
-        form.add(txtCarb);
-        form.add(new JLabel("Grasas/100g (g):"));
-        form.add(txtGras);
-        form.add(new JLabel("Precio/100g (€):"));
-        form.add(txtPrecio);
-        form.add(new JLabel("Stock disponible (g):"));
-        form.add(txtStock);
-        form.add(new JLabel("Estado:"));
-        form.add(chkActivo);
+        for (JTextField campo : new JTextField[] { txtNombre, txtCal, txtProt, txtCarb, txtGras, txtPrecio, txtStock }) {
+            UITheme.estilizarCampoFormulario(campo);
+        }
+        UITheme.estilizarCombo(cmbCat);
+        cmbCat.setFont(UITheme.FONT_BODY);
+        cmbCat.setPreferredSize(new Dimension(0, 38));
+        UITheme.estilizarCheckBox(chkActivo);
 
-        dialog.add(form, BorderLayout.CENTER);
+        // Contenido: nombre a ancho completo y el resto de campos en dos columnas
+        JPanel contenido = new JPanel(new BorderLayout(0, 14));
+        contenido.add(UITheme.crearGrupoCampo("Nombre del ingrediente", txtNombre), BorderLayout.NORTH);
 
-        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
-        JButton btnCancelar = new JButton("Cancelar");
+        JPanel grid = new JPanel(new GridLayout(0, 2, 16, 14));
+        grid.setOpaque(false);
+        grid.add(UITheme.crearGrupoCampo("Categoría", cmbCat));
+        grid.add(UITheme.crearGrupoCampo("Estado", chkActivo));
+        grid.add(UITheme.crearGrupoCampo("Calorías (kcal / 100 g)", txtCal));
+        grid.add(UITheme.crearGrupoCampo("Proteínas (g / 100 g)", txtProt));
+        grid.add(UITheme.crearGrupoCampo("Carbohidratos (g / 100 g)", txtCarb));
+        grid.add(UITheme.crearGrupoCampo("Grasas (g / 100 g)", txtGras));
+        grid.add(UITheme.crearGrupoCampo("Precio (€ / 100 g)", txtPrecio));
+        grid.add(UITheme.crearGrupoCampo("Stock disponible (g)", txtStock));
+        contenido.add(grid, BorderLayout.CENTER);
+
+        UITheme.RoundedButton btnCancelar = new UITheme.RoundedButton("Cancelar",
+                UITheme.RoundedButton.ButtonStyle.SECONDARY, 14);
+        btnCancelar.setPreferredSize(new Dimension(110, 38));
         btnCancelar.addActionListener(e -> dialog.dispose());
-        JButton btnGuardar = new JButton("Guardar");
+
+        UITheme.RoundedButton btnGuardar = new UITheme.RoundedButton(
+                editando ? "Guardar cambios" : "Crear ingrediente",
+                UITheme.createCheckIcon(14, Color.WHITE), UITheme.RoundedButton.ButtonStyle.PRIMARY, 14);
+        btnGuardar.setPreferredSize(new Dimension(170, 38));
         btnGuardar.addActionListener(e -> {
             try {
                 Ingrediente ing = new Ingrediente(
@@ -618,16 +621,31 @@ public class P09AdminWorkspacePanel extends JPanel {
                 }
                 dialog.dispose();
                 cargarTablaIngredientes();
+            } catch (NumberFormatException ex) {
+                UITheme.mostrarMensaje(dialog,
+                        "Revisa los valores numéricos: calorías, macros y precio admiten decimales y el stock debe ser un número entero.",
+                        "Datos no válidos", JOptionPane.ERROR_MESSAGE);
             } catch (Exception ex) {
                 UITheme.mostrarMensaje(dialog, "Error en los datos introducidos: " + ex.getMessage(), "Error",
                         JOptionPane.ERROR_MESSAGE);
             }
         });
-        btnPanel.add(btnCancelar);
-        btnPanel.add(btnGuardar);
-        dialog.add(btnPanel, BorderLayout.SOUTH);
 
-        UITheme.aplicarTemaContenedor(dialog.getContentPane());
+        String subtitulo = editando
+                ? "Modifica los valores nutricionales, el precio y el stock de este ingrediente."
+                : "Añade un alimento al inventario con sus valores por cada 100 g.";
+        Icon icono = editando
+                ? UITheme.createPencilIcon(20, UITheme.getBrandPrimary())
+                : UITheme.createBowlIcon(22, UITheme.getBrandPrimary());
+
+        UITheme.RoundedPanel root = UITheme.crearPanelFormulario(
+                editando ? "Editar ingrediente" : "Nuevo ingrediente", subtitulo, icono,
+                contenido, btnCancelar, btnGuardar);
+        dialog.setContentPane(root);
+        dialog.getRootPane().setDefaultButton(btnGuardar);
+        dialog.pack();
+        dialog.setSize(Math.max(540, dialog.getWidth()), dialog.getHeight());
+        dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
     }
 
@@ -850,7 +868,7 @@ public class P09AdminWorkspacePanel extends JPanel {
         actions.add(btnToggleDisp);
 
         UITheme.RoundedButton btnBorrarPlato = new UITheme.RoundedButton("Borrar",
-                UITheme.createTrashIcon(14, Color.WHITE), UITheme.RoundedButton.ButtonStyle.DANGER, 14);
+                UITheme.createTrashIcon(14, UITheme.getAlertErrFg()), UITheme.RoundedButton.ButtonStyle.DANGER, 14);
         btnBorrarPlato.setPreferredSize(new Dimension(95, 36));
         btnBorrarPlato.addActionListener(e -> eliminarPlatoSeleccionado());
         actions.add(btnBorrarPlato);
@@ -946,45 +964,41 @@ public class P09AdminWorkspacePanel extends JPanel {
     }
 
     private void abrirModalPlatoFijo(PlatoFijo platoEditar) {
-        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this),
-                (platoEditar == null ? "Nuevo Plato Fijo" : "Editar Plato Fijo"), true);
-        dialog.setLayout(new BorderLayout(0, 10));
-        dialog.setSize(560, 620);
-        dialog.setLocationRelativeTo(this);
+        boolean editando = platoEditar != null;
+        JDialog dialog = UITheme.crearDialogoModal(this, editando ? "Editar Plato Fijo" : "Nuevo Plato Fijo");
 
-        JPanel mainForm = new JPanel(new BorderLayout(0, 12));
-        mainForm.setBorder(BorderFactory.createEmptyBorder(18, 20, 10, 20));
+        JTextField txtNombre = new JTextField(editando ? platoEditar.getNombre() : "");
+        JTextField txtPrecio = new JTextField(editando ? formatearDecimal(platoEditar.getPrecioBase()) : "12.50");
+        JCheckBox chkDisponible = new JCheckBox("Disponible en carta", !editando || platoEditar.isDisponible());
+        UITheme.estilizarCampoFormulario(txtNombre);
+        UITheme.estilizarCampoFormulario(txtPrecio);
+        UITheme.estilizarCheckBox(chkDisponible);
 
-        JPanel fieldsPanel = new JPanel(new GridLayout(0, 2, 10, 10));
-        JTextField txtNombre = new JTextField(platoEditar != null ? platoEditar.getNombre() : "");
-        JTextField txtPrecio = new JTextField(
-                platoEditar != null ? String.valueOf(platoEditar.getPrecioBase()) : "12.50");
-        JCheckBox chkDisponible = new JCheckBox("Disponible en carta",
-                platoEditar == null || platoEditar.isDisponible());
-
-        fieldsPanel.add(new JLabel("Nombre del plato:"));
-        fieldsPanel.add(txtNombre);
-        fieldsPanel.add(new JLabel("Precio base (€):"));
-        fieldsPanel.add(txtPrecio);
-        fieldsPanel.add(new JLabel("Estado en carta:"));
-        fieldsPanel.add(chkDisponible);
-
-        JPanel descPanel = new JPanel(new BorderLayout(0, 4));
-        descPanel.add(new JLabel("Descripción:"), BorderLayout.NORTH);
         JTextArea txtDesc = new JTextArea(
-                platoEditar != null && platoEditar.getDescripcion() != null ? platoEditar.getDescripcion() : "", 3, 30);
+                editando && platoEditar.getDescripcion() != null ? platoEditar.getDescripcion() : "", 3, 30);
         txtDesc.setLineWrap(true);
         txtDesc.setWrapStyleWord(true);
-        descPanel.add(new JScrollPane(txtDesc), BorderLayout.CENTER);
+        txtDesc.setFont(UITheme.FONT_BODY);
+        UITheme.estilizarCampoTexto(txtDesc);
+        txtDesc.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        JScrollPane scrollDesc = UITheme.crearScrollFormulario(txtDesc);
+        scrollDesc.setPreferredSize(new Dimension(0, 70));
 
-        JPanel topWrapper = new JPanel(new BorderLayout(0, 10));
-        topWrapper.add(fieldsPanel, BorderLayout.NORTH);
-        topWrapper.add(descPanel, BorderLayout.CENTER);
-        mainForm.add(topWrapper, BorderLayout.NORTH);
+        // Cabecera del formulario: nombre, precio/estado y descripción
+        JPanel datos = new JPanel(new BorderLayout(0, 14));
+        datos.setOpaque(false);
+        datos.add(UITheme.crearGrupoCampo("Nombre del plato", txtNombre), BorderLayout.NORTH);
+
+        JPanel fila = new JPanel(new GridLayout(1, 2, 16, 0));
+        fila.setOpaque(false);
+        fila.add(UITheme.crearGrupoCampo("Precio base (€)", txtPrecio));
+        fila.add(UITheme.crearGrupoCampo("Estado", chkDisponible));
+        datos.add(fila, BorderLayout.CENTER);
+        datos.add(UITheme.crearGrupoCampo("Descripción", scrollDesc), BorderLayout.SOUTH);
 
         // Selector de ingredientes base con gramaje
         Map<Integer, Integer> gramosActuales = new HashMap<>();
-        if (platoEditar != null && platoEditar.getIngredientesBase() != null) {
+        if (editando && platoEditar.getIngredientesBase() != null) {
             for (LineaBol lb : platoEditar.getIngredientesBase()) {
                 if (lb.getIngrediente() != null) {
                     gramosActuales.put(lb.getIngrediente().getIdIngrediente(), lb.getCantidadGramos());
@@ -995,45 +1009,70 @@ public class P09AdminWorkspacePanel extends JPanel {
         List<Ingrediente> todosIngredientes = adminController.listarTodosIngredientes();
         JPanel ingListPanel = new JPanel();
         ingListPanel.setLayout(new BoxLayout(ingListPanel, BoxLayout.Y_AXIS));
+        ingListPanel.setOpaque(false);
+        ingListPanel.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 6));
 
         Map<Ingrediente, JCheckBox> checksIng = new HashMap<>();
         Map<Ingrediente, JSpinner> spinnersIng = new HashMap<>();
 
         for (Ingrediente ing : todosIngredientes) {
-            JPanel row = new JPanel(new BorderLayout(8, 0));
-            row.setBorder(BorderFactory.createEmptyBorder(3, 4, 3, 4));
-            row.setMaximumSize(new Dimension(500, 32));
+            JPanel row = new JPanel(new BorderLayout(10, 0));
+            row.setOpaque(false);
+            row.setBorder(BorderFactory.createEmptyBorder(4, 0, 4, 0));
+            row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
 
             boolean seleccionado = gramosActuales.containsKey(ing.getIdIngrediente());
             int gramos = seleccionado ? gramosActuales.get(ing.getIdIngrediente()) : 100;
 
-            JCheckBox chk = new JCheckBox(ing.getNombre() + " (" + ing.getCategoria() + ")", seleccionado);
+            JCheckBox chk = new JCheckBox(ing.getNombre(), seleccionado);
+            UITheme.estilizarCheckBox(chk);
+            chk.setFont(UITheme.FONT_BODY);
+
+            JLabel lblCat = new JLabel(ing.getCategoria());
+            lblCat.setFont(UITheme.FONT_SMALL);
+            lblCat.setForeground(UITheme.getTextMuted());
+
             JSpinner spn = new JSpinner(new SpinnerNumberModel(Math.max(1, Math.min(500, gramos)), 1, 500, 10));
-            spn.setPreferredSize(new Dimension(75, 26));
+            UITheme.estilizarSpinner(spn);
+            spn.setPreferredSize(new Dimension(78, 28));
             spn.setEnabled(seleccionado);
             chk.addActionListener(e -> spn.setEnabled(chk.isSelected()));
 
+            JLabel lblG = new JLabel("g");
+            lblG.setFont(UITheme.FONT_SMALL_BOLD);
+            lblG.setForeground(UITheme.getTextSecondary());
+
+            JPanel derecha = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+            derecha.setOpaque(false);
+            derecha.add(lblCat);
+            derecha.add(spn);
+            derecha.add(lblG);
+
             row.add(chk, BorderLayout.CENTER);
-            row.add(spn, BorderLayout.EAST);
+            row.add(derecha, BorderLayout.EAST);
             ingListPanel.add(row);
 
             checksIng.put(ing, chk);
             spinnersIng.put(ing, spn);
         }
 
-        JPanel ingWrapper = new JPanel(new BorderLayout(0, 4));
-        ingWrapper.add(new JLabel("Ingredientes base de la receta (gramos):"), BorderLayout.NORTH);
-        JScrollPane scrollIng = new JScrollPane(ingListPanel);
-        scrollIng.getVerticalScrollBar().setUnitIncrement(14);
-        ingWrapper.add(scrollIng, BorderLayout.CENTER);
-        mainForm.add(ingWrapper, BorderLayout.CENTER);
+        JScrollPane scrollIng = UITheme.crearScrollFormulario(ingListPanel);
+        scrollIng.setPreferredSize(new Dimension(0, 230));
 
-        dialog.add(mainForm, BorderLayout.CENTER);
+        JPanel contenido = new JPanel(new BorderLayout(0, 16));
+        contenido.add(datos, BorderLayout.NORTH);
+        contenido.add(UITheme.crearGrupoCampo("Ingredientes base de la receta (gramos)", scrollIng),
+                BorderLayout.CENTER);
 
-        JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
-        JButton btnCancelar = new JButton("Cancelar");
+        UITheme.RoundedButton btnCancelar = new UITheme.RoundedButton("Cancelar",
+                UITheme.RoundedButton.ButtonStyle.SECONDARY, 14);
+        btnCancelar.setPreferredSize(new Dimension(110, 38));
         btnCancelar.addActionListener(e -> dialog.dispose());
-        JButton btnGuardar = new JButton("Guardar");
+
+        UITheme.RoundedButton btnGuardar = new UITheme.RoundedButton(
+                editando ? "Guardar cambios" : "Crear plato",
+                UITheme.createCheckIcon(14, Color.WHITE), UITheme.RoundedButton.ButtonStyle.PRIMARY, 14);
+        btnGuardar.setPreferredSize(new Dimension(170, 38));
         btnGuardar.addActionListener(e -> {
             try {
                 String nombre = txtNombre.getText().trim();
@@ -1041,7 +1080,7 @@ public class P09AdminWorkspacePanel extends JPanel {
                 double precio = Double.parseDouble(txtPrecio.getText().trim().replace(",", "."));
                 boolean disp = chkDisponible.isSelected();
 
-                PlatoFijo plato = (platoEditar != null)
+                PlatoFijo plato = editando
                         ? new PlatoFijo(platoEditar.getIdPlatoFijo(), nombre, desc, precio, disp)
                         : new PlatoFijo(nombre, desc, precio, disp);
 
@@ -1052,23 +1091,39 @@ public class P09AdminWorkspacePanel extends JPanel {
                     }
                 }
 
-                if (platoEditar == null) {
-                    adminController.guardarPlatoFijo(plato);
-                } else {
-                    adminController.actualizarPlatoFijo(plato);
+                boolean ok = editando
+                        ? adminController.actualizarPlatoFijo(plato)
+                        : adminController.guardarPlatoFijo(plato);
+                if (!ok) {
+                    UITheme.mostrarMensaje(dialog, "No se pudo guardar el plato en la base de datos.",
+                            "Error", JOptionPane.ERROR_MESSAGE);
+                    return;
                 }
                 dialog.dispose();
                 cargarTablaPlatosFijos();
+            } catch (NumberFormatException ex) {
+                UITheme.mostrarMensaje(dialog, "El precio debe ser un número, por ejemplo 12.50 o 12,50.",
+                        "Datos no válidos", JOptionPane.ERROR_MESSAGE);
             } catch (Exception ex) {
                 UITheme.mostrarMensaje(dialog, "Error en los datos del plato: " + ex.getMessage(), "Error",
                         JOptionPane.ERROR_MESSAGE);
             }
         });
-        btnPanel.add(btnCancelar);
-        btnPanel.add(btnGuardar);
-        dialog.add(btnPanel, BorderLayout.SOUTH);
 
-        UITheme.aplicarTemaContenedor(dialog.getContentPane());
+        String subtitulo = editando
+                ? "Actualiza el precio, la descripción y la receta base de este plato."
+                : "Crea una receta de la casa eligiendo sus ingredientes y gramos.";
+        Icon icono = editando
+                ? UITheme.createPencilIcon(20, UITheme.getBrandPrimary())
+                : UITheme.createLeafIcon(20, UITheme.getBrandPrimary());
+
+        UITheme.RoundedPanel root = UITheme.crearPanelFormulario(
+                editando ? "Editar plato fijo" : "Nuevo plato fijo", subtitulo, icono,
+                contenido, btnCancelar, btnGuardar);
+        dialog.setContentPane(root);
+        dialog.pack();
+        dialog.setSize(Math.max(600, dialog.getWidth()), dialog.getHeight());
+        dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
     }
 

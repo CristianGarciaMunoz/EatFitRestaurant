@@ -108,7 +108,8 @@ public class P01BienvenidaPanel extends JPanel {
         JPanel footerRow = new JPanel(new BorderLayout());
         footerRow.setOpaque(false);
         footerRow.setAlignmentX(Component.LEFT_ALIGNMENT);
-        footerRow.setMaximumSize(new Dimension(500, 30));
+        // Ocupa todo el ancho de la tarjeta para que "Acceso personal" quede siempre a la derecha
+        footerRow.setMaximumSize(new Dimension(Integer.MAX_VALUE, 30));
 
         lblMesaBadge = new JLabel("● Mesa " + String.format("%02d", kioscoController.getNumeroMesa()) + " · Tablet Kiosco");
         lblMesaBadge.setFont(UITheme.FONT_SMALL_BOLD);

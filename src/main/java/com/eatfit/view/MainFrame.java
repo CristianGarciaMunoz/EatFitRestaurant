@@ -46,6 +46,7 @@ public class MainFrame extends JFrame {
 
     private void initFrame() {
         setTitle("EatFit Restaurant - Kiosco Táctil & Administración");
+        setIconImages(UITheme.crearIconosAplicacion());
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1280, 720);
         setMinimumSize(new Dimension(1280, 720));

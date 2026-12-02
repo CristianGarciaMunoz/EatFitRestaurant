@@ -124,6 +124,7 @@ public final class UITheme {
         JComponent ed = spinner.getEditor();
         if (ed instanceof JSpinner.DefaultEditor defEd) {
             estilizarCampoTexto(defEd.getTextField());
+            defEd.getTextField().setDisabledTextColor(getTextMuted());
             defEd.getTextField().setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
         }
     }
@@ -993,29 +994,80 @@ public final class UITheme {
         };
     }
 
+    /**
+     * Logotipo de EatFit: un bol saludable del que brota un brote de dos hojas,
+     * sobre un círculo lima. Une la idea de "comer" (el bol) con la de vida sana
+     * y fitness (el brote que crece). Se dibuja siempre con los colores de marca.
+     */
     public static void drawEatFitLogo(Graphics2D g2, int x, int y, int size) {
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        Graphics2D g = (Graphics2D) g2.create();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        g.translate(x, y);
+        float s = size;
 
-        // Círculo lima
-        g2.setColor(CL_ACCENT_LIME);
-        g2.fill(new Ellipse2D.Float(x, y, size, size));
+        // Fondo: círculo lima
+        g.setColor(CL_ACCENT_LIME);
+        g.fill(new Ellipse2D.Float(0, 0, s, s));
 
-        // Hoja verde bosque
-        g2.setColor(CL_BRAND_PRIMARY);
-        float pad = size * 0.22f;
-        float leafW = size - (pad * 2);
-        float leafH = size - (pad * 2);
+        g.setColor(CL_BRAND_PRIMARY);
 
-        Path2D.Float leaf = new Path2D.Float();
-        leaf.moveTo(x + pad, y + pad + leafH);
-        leaf.quadTo(x + pad, y + pad, x + pad + leafW, y + pad);
-        leaf.quadTo(x + pad + leafW, y + pad + leafH, x + pad, y + pad + leafH);
-        g2.fill(leaf);
+        // Brote: hoja grande hacia la derecha y hoja pequeña hacia la izquierda
+        g.fill(crearHoja(0.50f * s, 0.55f * s, 0.74f * s, 0.17f * s, 0.36f));
+        g.fill(crearHoja(0.47f * s, 0.55f * s, 0.27f * s, 0.29f * s, 0.38f));
 
-        // Nervio central de la hoja
-        g2.setColor(CL_ACCENT_LIME);
-        g2.setStroke(new BasicStroke(size * 0.05f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g2.drawLine((int) (x + pad), (int) (y + pad + leafH), (int) (x + pad + leafW * 0.75f), (int) (y + pad + leafH * 0.25f));
+        // Nervio de la hoja grande
+        g.setColor(CL_ACCENT_LIME);
+        g.setStroke(new BasicStroke(Math.max(1f, s * 0.022f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.draw(new Line2D.Float(0.54f * s, 0.47f * s, 0.67f * s, 0.27f * s));
+
+        // Bol: media elipse con borde superior redondeado
+        g.setColor(CL_BRAND_PRIMARY);
+        float bx = 0.18f * s, by = 0.40f * s, bw = 0.64f * s, bh = 0.40f * s;
+        Area bol = new Area(new Ellipse2D.Float(bx, by, bw, bh));
+        bol.subtract(new Area(new Rectangle2D.Float(bx - 1, by - 1, bw + 2, bh / 2f + 1)));
+        g.fill(bol);
+        g.fill(new RoundRectangle2D.Float(0.15f * s, 0.565f * s, 0.70f * s, 0.075f * s, 0.075f * s, 0.075f * s));
+
+        // Base del bol
+        g.fill(new RoundRectangle2D.Float(0.39f * s, 0.775f * s, 0.22f * s, 0.06f * s, 0.05f * s, 0.05f * s));
+
+        // Reflejo lima en el bol
+        g.setColor(CL_ACCENT_LIME);
+        g.setStroke(new BasicStroke(Math.max(1f, s * 0.03f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.draw(new Arc2D.Float(0.27f * s, 0.47f * s, 0.46f * s, 0.24f * s, 200, 45, Arc2D.OPEN));
+
+        g.dispose();
+    }
+
+    /** Hoja con forma de lanza entre la base (bx, by) y la punta (tx, ty). */
+    private static Shape crearHoja(float bx, float by, float tx, float ty, float anchura) {
+        float dx = tx - bx;
+        float dy = ty - by;
+        float mx = bx + dx * 0.5f;
+        float my = by + dy * 0.5f;
+        float px = -dy * anchura;
+        float py = dx * anchura;
+        Path2D.Float hoja = new Path2D.Float();
+        hoja.moveTo(bx, by);
+        hoja.quadTo(mx + px, my + py, tx, ty);
+        hoja.quadTo(mx - px, my - py, bx, by);
+        hoja.closePath();
+        return hoja;
+    }
+
+    /** Icono de la aplicación en varios tamaños (barra de título y barra de tareas). */
+    public static List<Image> crearIconosAplicacion() {
+        List<Image> iconos = new ArrayList<>();
+        for (int tam : new int[] { 16, 20, 24, 32, 40, 48, 64, 128, 256 }) {
+            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(tam, tam,
+                    java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g2 = img.createGraphics();
+            drawEatFitLogo(g2, 0, 0, tam);
+            g2.dispose();
+            iconos.add(img);
+        }
+        return iconos;
     }
 
     public static void drawInitialsAvatar(Graphics2D g2, String initials, int x, int y, int size, Color bg, Color fg) {
@@ -1220,5 +1272,159 @@ public final class UITheme {
         topRow.add(textCol, BorderLayout.CENTER);
         root.add(topRow);
         return root;
+    }
+
+    // ========================================================
+    // FORMULARIOS MODALES (mismo estilo que los diálogos de aviso)
+    // ========================================================
+
+    /** Crea un diálogo modal sin marco del sistema, con fondo transparente y cierre con Escape. */
+    public static JDialog crearDialogoModal(Component parent, String titulo) {
+        Window owner = (parent instanceof Window w) ? w
+                : (parent != null ? SwingUtilities.getWindowAncestor(parent) : null);
+        JDialog dialog = new JDialog(owner, titulo, Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setUndecorated(true);
+        dialog.setBackground(new Color(0, 0, 0, 0));
+        dialog.getRootPane().registerKeyboardAction(e -> dialog.dispose(),
+                KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_ESCAPE, 0),
+                JComponent.WHEN_IN_FOCUSED_WINDOW);
+        return dialog;
+    }
+
+    /**
+     * Tarjeta redondeada de formulario: cabecera con icono, título y subtítulo,
+     * el contenido en el centro y la fila de botones alineada a la derecha.
+     */
+    public static RoundedPanel crearPanelFormulario(String titulo, String subtitulo, Icon icono,
+                                                    JComponent contenido, JComponent... botones) {
+        RoundedPanel root = new RoundedPanel(20, getBgSurface(), getBorderSubtle(), true);
+        root.setLayout(new BorderLayout(0, 20));
+        root.setBorder(BorderFactory.createEmptyBorder(24, 26, 22, 26));
+
+        JPanel header = new JPanel(new BorderLayout(14, 0));
+        header.setOpaque(false);
+
+        RoundedPanel iconBox = new RoundedPanel(14, getBgSageSoft(), getBgSageSoft(), false);
+        iconBox.setPreferredSize(new Dimension(44, 44));
+        iconBox.setLayout(new GridBagLayout());
+        iconBox.add(new JLabel(icono));
+        JPanel iconWrapper = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        iconWrapper.setOpaque(false);
+        iconWrapper.add(iconBox);
+        header.add(iconWrapper, BorderLayout.WEST);
+
+        JPanel textCol = new JPanel();
+        textCol.setLayout(new BoxLayout(textCol, BoxLayout.Y_AXIS));
+        textCol.setOpaque(false);
+        JLabel lblTit = new JLabel(titulo);
+        lblTit.setFont(FONT_TITLE_MD);
+        lblTit.setForeground(getTextPrimary());
+        textCol.add(lblTit);
+        if (subtitulo != null && !subtitulo.isEmpty()) {
+            textCol.add(Box.createVerticalStrut(4));
+            JLabel lblSub = new JLabel("<html>" + subtitulo + "</html>");
+            lblSub.setFont(FONT_SMALL);
+            lblSub.setForeground(getTextSecondary());
+            textCol.add(lblSub);
+        }
+        header.add(textCol, BorderLayout.CENTER);
+        root.add(header, BorderLayout.NORTH);
+
+        contenido.setOpaque(false);
+        root.add(contenido, BorderLayout.CENTER);
+
+        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        btnRow.setOpaque(false);
+        for (JComponent b : botones) {
+            btnRow.add(b);
+        }
+        root.add(btnRow, BorderLayout.SOUTH);
+        return root;
+    }
+
+    /** Etiqueta pequeña en negrita para encabezar un campo de formulario. */
+    public static JLabel crearEtiquetaCampo(String texto) {
+        JLabel lbl = new JLabel(texto);
+        lbl.setFont(FONT_SMALL_BOLD);
+        lbl.setForeground(getTextSecondary());
+        return lbl;
+    }
+
+    /** Agrupa una etiqueta y su campo (etiqueta arriba, campo debajo). */
+    public static JPanel crearGrupoCampo(String etiqueta, JComponent campo) {
+        JPanel grupo = new JPanel(new BorderLayout(0, 6));
+        grupo.setOpaque(false);
+        grupo.add(crearEtiquetaCampo(etiqueta), BorderLayout.NORTH);
+        grupo.add(campo, BorderLayout.CENTER);
+        return grupo;
+    }
+
+    /** Campo de texto de formulario con el relleno y el borde redondeado de la app. */
+    public static void estilizarCampoFormulario(javax.swing.text.JTextComponent campo) {
+        if (campo == null) return;
+        campo.setFont(FONT_BODY);
+        estilizarCampoTexto(campo);
+        campo.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(getBorderSubtle(), 1, true),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)));
+    }
+
+    /** Casilla de verificación con el check redondeado verde de la marca. */
+    public static void estilizarCheckBox(JCheckBox chk) {
+        if (chk == null) return;
+        chk.setOpaque(false);
+        chk.setFont(FONT_BODY_BOLD);
+        chk.setForeground(getTextPrimary());
+        chk.setFocusPainted(false);
+        chk.setIconTextGap(10);
+        chk.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        chk.setIcon(crearIconoCasilla(false));
+        chk.setSelectedIcon(crearIconoCasilla(true));
+    }
+
+    private static Icon crearIconoCasilla(boolean marcada) {
+        final int size = 18;
+        return new Icon() {
+            @Override
+            public void paintIcon(Component c, Graphics g, int x, int y) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                RoundRectangle2D.Float caja = new RoundRectangle2D.Float(x + 0.5f, y + 0.5f, size - 1, size - 1, 6, 6);
+                if (marcada) {
+                    g2.setColor(getBrandPrimary());
+                    g2.fill(caja);
+                    g2.setColor(Color.WHITE);
+                    g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    Path2D.Float check = new Path2D.Float();
+                    check.moveTo(x + 4.5f, y + 9.5f);
+                    check.lineTo(x + 7.5f, y + 12.5f);
+                    check.lineTo(x + 13.5f, y + 5.5f);
+                    g2.draw(check);
+                } else {
+                    g2.setColor(getBgSurfaceAlt());
+                    g2.fill(caja);
+                    g2.setColor(darkMode ? getTextMuted() : Color.decode("#B8B5AC"));
+                    g2.setStroke(new BasicStroke(1.2f));
+                    g2.draw(caja);
+                }
+                g2.dispose();
+            }
+
+            @Override public int getIconWidth() { return size; }
+            @Override public int getIconHeight() { return size; }
+        };
+    }
+
+    /** Panel con scroll para listas dentro de formularios, con el borde y fondo del tema. */
+    public static JScrollPane crearScrollFormulario(Component vista) {
+        JScrollPane sp = new JScrollPane(vista);
+        sp.setBorder(BorderFactory.createLineBorder(getBorderSubtle(), 1, true));
+        sp.setOpaque(true);
+        sp.setBackground(getBgSurfaceAlt());
+        sp.getViewport().setOpaque(true);
+        sp.getViewport().setBackground(getBgSurfaceAlt());
+        sp.getVerticalScrollBar().setUnitIncrement(16);
+        sp.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        return sp;
     }
 }
