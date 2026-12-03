@@ -1352,6 +1352,50 @@ public final class UITheme {
     }
 
     /**
+     * Icono de avión de papel (enviar mensaje). Se dibuja con formas vectoriales porque
+     * el carácter "➤" no existe en todas las fuentes de Windows y salía como un cuadrado vacío.
+     *
+     * @param size  tamaño en píxeles
+     * @param color color ({@code null} usa blanco)
+     * @return icono
+     */
+    public static Icon createSendIcon(int size, Color color) {
+        return new Icon() {
+            /**
+             * Dibuja el avión de papel: un triángulo apuntando a la derecha con un pliegue central.
+             *
+             * @param c componente que contiene el icono
+             * @param g contexto gráfico
+             * @param x posición horizontal
+             * @param y posición vertical
+             */
+            @Override
+            public void paintIcon(Component c, Graphics g, int x, int y) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.translate(x, y);
+                float s = size;
+                Path2D.Float avion = new Path2D.Float();
+                avion.moveTo(s * 0.06f, s * 0.12f);
+                avion.lineTo(s * 0.96f, s * 0.50f);
+                avion.lineTo(s * 0.06f, s * 0.88f);
+                avion.lineTo(s * 0.20f, s * 0.50f);
+                avion.closePath();
+                g2.setColor(color != null ? color : Color.WHITE);
+                g2.fill(avion);
+                // Pliegue central para dar sensación de avión de papel
+                g2.setColor(new Color(0, 0, 0, 60));
+                g2.setStroke(new BasicStroke(Math.max(1f, s / 12f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g2.draw(new Line2D.Float(s * 0.20f, s * 0.50f, s * 0.62f, s * 0.50f));
+                g2.dispose();
+            }
+
+            @Override public int getIconWidth() { return size; }
+            @Override public int getIconHeight() { return size; }
+        };
+    }
+
+    /**
      * Icono de flecha circular (actualizar datos).
      *
      * @param size  tamaño en píxeles

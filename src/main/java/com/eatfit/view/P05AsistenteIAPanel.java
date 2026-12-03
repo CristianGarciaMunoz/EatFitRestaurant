@@ -94,8 +94,14 @@ public class P05AsistenteIAPanel extends JPanel {
         bottomChat.setOpaque(false);
 
         // Atajos rápidos
-        JPanel pillsRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        // Atajos de preguntas frecuentes: botones del mismo tamaño y estilo que el resto de la app
+        JPanel pillsRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         pillsRow.setOpaque(false);
+
+        JLabel lblPrueba = new JLabel("Prueba a preguntar:");
+        lblPrueba.setFont(UITheme.FONT_SMALL_BOLD);
+        lblPrueba.setForeground(UITheme.getTextSecondary());
+        pillsRow.add(lblPrueba);
 
         String[] atajos = {
                 "Bol alto en proteína (<600 kcal)",
@@ -103,8 +109,14 @@ public class P05AsistenteIAPanel extends JPanel {
                 "Platos aptos para celíacos"
         };
         for (String atajo : atajos) {
-            UITheme.RoundedButton btnPill = new UITheme.RoundedButton(atajo, UITheme.RoundedButton.ButtonStyle.SECONDARY, 14);
-            btnPill.setFont(UITheme.FONT_MICRO);
+            UITheme.RoundedButton btnPill = new UITheme.RoundedButton(atajo,
+                    UITheme.createChipAiIcon(16, UITheme.getAlertOkFg()),
+                    UITheme.RoundedButton.ButtonStyle.SECONDARY, 18);
+            btnPill.setFont(UITheme.FONT_SMALL_BOLD.deriveFont(13f));
+            btnPill.setIconTextGap(8);
+            Dimension pref = btnPill.getPreferredSize();
+            btnPill.setPreferredSize(new Dimension(pref.width + 24, 38));
+            btnPill.setToolTipText("Preguntar: " + atajo);
             btnPill.addActionListener(e -> enviarPregunta(atajo));
             pillsRow.add(btnPill);
         }
@@ -114,7 +126,29 @@ public class P05AsistenteIAPanel extends JPanel {
         JPanel inputRow = new JPanel(new BorderLayout(10, 0));
         inputRow.setOpaque(false);
 
-        txtEntrada = new JTextField();
+        // Caja de texto con un texto de ayuda gris mientras está vacía
+        txtEntrada = new JTextField() {
+            /**
+             * Pinta la caja y, si está vacía, el texto de ayuda en gris.
+             *
+             * @param g contexto gráfico de Swing
+             */
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                if (getText().isEmpty()) {
+                    Graphics2D g2 = (Graphics2D) g.create();
+                    g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                    g2.setColor(UITheme.getTextMuted());
+                    g2.setFont(getFont());
+                    Insets in = getInsets();
+                    FontMetrics fm = g2.getFontMetrics();
+                    int y = (getHeight() - fm.getHeight()) / 2 + fm.getAscent();
+                    g2.drawString("Escribe tu pregunta (por ejemplo: ¿qué plato tiene más proteína?)", in.left, y);
+                    g2.dispose();
+                }
+            }
+        };
         txtEntrada.setFont(UITheme.FONT_BODY);
         UITheme.estilizarCampoTexto(txtEntrada);
         txtEntrada.setPreferredSize(new Dimension(500, 42));
@@ -125,8 +159,13 @@ public class P05AsistenteIAPanel extends JPanel {
         txtEntrada.addActionListener(e -> enviarPregunta(txtEntrada.getText()));
         inputRow.add(txtEntrada, BorderLayout.CENTER);
 
-        btnEnviar = new UITheme.RoundedButton("Enviar  ➤", UITheme.RoundedButton.ButtonStyle.PRIMARY, 16);
-        btnEnviar.setPreferredSize(new Dimension(110, 42));
+        // Icono de avión de papel dibujado a mano (el carácter "➤" salía como un cuadrado en Windows)
+        btnEnviar = new UITheme.RoundedButton("Enviar", UITheme.createSendIcon(16, Color.WHITE),
+                UITheme.RoundedButton.ButtonStyle.PRIMARY, 16);
+        btnEnviar.setFont(UITheme.FONT_BODY_BOLD);
+        btnEnviar.setHorizontalTextPosition(SwingConstants.LEFT);
+        btnEnviar.setIconTextGap(10);
+        btnEnviar.setPreferredSize(new Dimension(130, 42));
         btnEnviar.addActionListener(e -> enviarPregunta(txtEntrada.getText()));
         inputRow.add(btnEnviar, BorderLayout.EAST);
 
