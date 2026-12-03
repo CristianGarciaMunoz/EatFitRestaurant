@@ -65,7 +65,7 @@ public class BolPersonalizado {
 
         // Si es nuevo ingrediente, comprobar límite de 8 ingredientes (RN-01)
         if (lineasIngredientes.size() >= MAX_INGREDIENTES) {
-            throw new IllegalStateException("Has alcanzado el límite máximo de " + MAX_INGREDIENTES + " ingredientes por bol (RN-01).");
+            throw new IllegalStateException("Has alcanzado el límite máximo de " + MAX_INGREDIENTES + " ingredientes por bol.");
         }
 
         lineasIngredientes.add(new LineaBol(ing, gramos));

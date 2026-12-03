@@ -36,7 +36,7 @@ public class LineaBol {
      */
     public void setCantidadGramos(int cantidadGramos) {
         if (cantidadGramos < 1 || cantidadGramos > 500) {
-            throw new IllegalArgumentException("La cantidad de ingrediente debe estar entre 1g y 500g (RN-02). Valor recibido: " + cantidadGramos);
+            throw new IllegalArgumentException("La cantidad de ingrediente debe estar entre 1g y 500g. Valor recibido: " + cantidadGramos);
         }
         this.cantidadGramos = cantidadGramos;
     }
