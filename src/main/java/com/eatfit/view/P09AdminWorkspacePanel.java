@@ -1011,6 +1011,7 @@ public class P09AdminWorkspacePanel extends JPanel {
         };
         tablaPlatos = new JTable(modeloPlatos);
         configurarEstiloTabla(tablaPlatos);
+        configurarColumnaDisponibilidad();
 
         JScrollPane scroll = new JScrollPane(tablaPlatos);
         scroll.setOpaque(true);
@@ -1110,6 +1111,9 @@ public class P09AdminWorkspacePanel extends JPanel {
         // Interruptor del admin: decide si el plato está en la carta. El stock se comprueba aparte (ver lblEstadoReal)
         JCheckBox chkDisponible = new JCheckBox("Activo en carta", !editando || platoEditar.isDisponible());
         chkDisponible.setToolTipText("Desmárcalo para retirar el plato de la carta aunque haya stock.");
+        // Lo que el admin ha decidido. Mientras falte stock la casilla se bloquea y se ve desmarcada,
+        // pero se guarda esta decisión: así el plato vuelve solo a la carta al reponer el stock
+        boolean[] decisionAdmin = { chkDisponible.isSelected() };
         UITheme.estilizarCampoFormulario(txtNombre);
         UITheme.estilizarCampoFormulario(txtPrecio);
         UITheme.estilizarCheckBox(chkDisponible);
@@ -1173,9 +1177,34 @@ public class P09AdminWorkspacePanel extends JPanel {
         Runnable actualizarContador = () -> {
             long n = checksIng.values().stream().filter(JCheckBox::isSelected).count();
             lblContador.setText(n == 1 ? "1 seleccionado" : n + " seleccionados");
-            actualizarEstadoRealPlato(lblEstadoReal, chkDisponible.isSelected(), checksIng, spinnersIng);
+            actualizarEstadoRealPlato(lblEstadoReal, chkDisponible, decisionAdmin[0], checksIng, spinnersIng);
         };
-        chkDisponible.addActionListener(e -> actualizarContador.run());
+        chkDisponible.addActionListener(e -> {
+            if (chkDisponible.isEnabled()) {
+                decisionAdmin[0] = chkDisponible.isSelected();
+            }
+            actualizarContador.run();
+        });
+        // "Ver detalle" junto al aviso: abre la lista de ingredientes que faltan con los gramos
+        lblEstadoReal.addMouseListener(new java.awt.event.MouseAdapter() {
+            /**
+             * Si el aviso es de falta de stock, muestra el detalle de lo que falta.
+             *
+             * @param e evento de ratón
+             */
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                List<LineaBol> receta = new java.util.ArrayList<>();
+                for (Map.Entry<Ingrediente, JCheckBox> entry : checksIng.entrySet()) {
+                    if (entry.getValue().isSelected()) {
+                        receta.add(new LineaBol(entry.getKey(), (Integer) spinnersIng.get(entry.getKey()).getValue()));
+                    }
+                }
+                if (!chkDisponible.isEnabled()) {
+                    mostrarDetalleFaltaStock(txtNombre.getText().trim(), receta);
+                }
+            }
+        });
 
         for (Ingrediente ing : todosIngredientes) {
             JPanel row = new JPanel(new BorderLayout(10, 0));
@@ -1329,7 +1358,7 @@ public class P09AdminWorkspacePanel extends JPanel {
                 String nombre = txtNombre.getText().trim();
                 String desc = txtDesc.getText().trim();
                 double precio = Double.parseDouble(txtPrecio.getText().trim().replace(",", "."));
-                boolean disp = chkDisponible.isSelected();
+                boolean disp = decisionAdmin[0]; // decisión del admin, aunque ahora falte stock
 
                 PlatoFijo plato = editando
                         ? new PlatoFijo(platoEditar.getIdPlatoFijo(), nombre, desc, precio, disp)
@@ -1396,7 +1425,12 @@ public class P09AdminWorkspacePanel extends JPanel {
         if (plato == null) {
             return;
         }
-        // Invierte el interruptor manual (independiente del stock de los ingredientes)
+        // Igual que en el formulario: un plato retirado no se puede volver a activar mientras falte stock
+        if (!plato.isDisponible() && !plato.tieneStockParaPrepararse()) {
+            mostrarDetalleFaltaStock(plato.getNombre(), plato.getIngredientesBase());
+            return;
+        }
+        // Invierte el interruptor manual del admin
         adminController.cambiarDisponibilidadPlato(id, !plato.isDisponible());
         cargarTablaPlatosFijos();
     }
@@ -1418,52 +1452,138 @@ public class P09AdminWorkspacePanel extends JPanel {
         return null;
     }
 
+    /** Texto de la columna "Disponible" cuando el plato está agotado porque falta stock de algún ingrediente. */
+    private static final String TEXTO_AGOTADO_STOCK = "Agotado por falta de stock";
+
     /**
-     * Muestra en el formulario del plato si se puede pedir de verdad ahora mismo, según lo que hay marcado:
-     * <ul>
-     * <li>"Retirado de la carta" si el admin ha desmarcado "Activo en carta".</li>
-     * <li>"Agotado ahora: sin stock de …" si algún ingrediente marcado no tiene stock para sus gramos.</li>
-     * <li>"Agotado ahora: la receta no tiene ingredientes" si no hay ninguno marcado.</li>
-     * <li>"Se puede pedir ahora" en otro caso.</li>
-     * </ul>
-     * Así la casilla (decisión del admin) no se confunde con la disponibilidad real, que también depende del stock.
-     *
-     * @param lbl         etiqueta donde se escribe el estado
-     * @param activo      si "Activo en carta" está marcado
-     * @param checksIng   casillas de ingredientes del formulario
-     * @param spinnersIng gramos de cada ingrediente del formulario
+     * Prepara la columna "Disponible" de la tabla de platos: si el plato está agotado por falta de stock,
+     * la celda muestra "Agotado · Ver detalle" y al pulsarla se abre la lista de ingredientes que faltan.
      */
-    private void actualizarEstadoRealPlato(JLabel lbl, boolean activo, Map<Ingrediente, JCheckBox> checksIng,
-            Map<Ingrediente, JSpinner> spinnersIng) {
-        if (!activo) {
-            lbl.setText("Retirado de la carta");
-            lbl.setForeground(UITheme.getTextMuted());
-            return;
+    private void configurarColumnaDisponibilidad() {
+        javax.swing.table.TableCellRenderer base = tablaPlatos.getDefaultRenderer(Object.class);
+        tablaPlatos.getColumnModel().getColumn(5).setCellRenderer((table, value, isSelected, hasFocus, row, column) -> {
+            Component c = base.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            if (c instanceof JLabel lbl && TEXTO_AGOTADO_STOCK.equals(value)) {
+                String color = isSelected ? "#FFFFFF" : String.format("#%06X", UITheme.getAlertErrFg().getRGB() & 0xFFFFFF);
+                lbl.setText("<html><span style='color:" + color + ";'><b>Agotado</b> &middot; <u>Ver detalle</u></span></html>");
+                lbl.setToolTipText("Pulsa para ver qué ingredientes faltan");
+            } else if (c instanceof JLabel lbl) {
+                lbl.setToolTipText(null);
+            }
+            return c;
+        });
+
+        tablaPlatos.addMouseListener(new java.awt.event.MouseAdapter() {
+            /**
+             * Al pulsar una celda "Agotado · Ver detalle", abre el detalle de lo que falta.
+             *
+             * @param e evento de ratón
+             */
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                int fila = tablaPlatos.rowAtPoint(e.getPoint());
+                int col = tablaPlatos.columnAtPoint(e.getPoint());
+                if (fila < 0 || col < 0 || tablaPlatos.convertColumnIndexToModel(col) != 5) return;
+                int modelRow = tablaPlatos.convertRowIndexToModel(fila);
+                if (!TEXTO_AGOTADO_STOCK.equals(modeloPlatos.getValueAt(modelRow, 5))) return;
+                PlatoFijo plato = buscarPlatoEnCache((int) modeloPlatos.getValueAt(modelRow, 0));
+                if (plato != null) {
+                    mostrarDetalleFaltaStock(plato.getNombre(), plato.getIngredientesBase());
+                }
+            }
+        });
+        tablaPlatos.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
+            /**
+             * Pone el cursor de mano al pasar por encima de una celda "Ver detalle".
+             *
+             * @param e evento de ratón
+             */
+            @Override
+            public void mouseMoved(java.awt.event.MouseEvent e) {
+                int fila = tablaPlatos.rowAtPoint(e.getPoint());
+                int col = tablaPlatos.columnAtPoint(e.getPoint());
+                boolean enlace = fila >= 0 && col >= 0 && tablaPlatos.convertColumnIndexToModel(col) == 5
+                        && TEXTO_AGOTADO_STOCK.equals(modeloPlatos.getValueAt(tablaPlatos.convertRowIndexToModel(fila), 5));
+                tablaPlatos.setCursor(Cursor.getPredefinedCursor(enlace ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+            }
+        });
+    }
+
+    /**
+     * Muestra un aviso con los ingredientes de la receta que no tienen stock suficiente:
+     * cuántos gramos necesita el plato y cuántos quedan en el almacén.
+     *
+     * @param nombrePlato nombre del plato (para el título)
+     * @param receta      ingredientes de la receta con sus gramos
+     */
+    private void mostrarDetalleFaltaStock(String nombrePlato, List<LineaBol> receta) {
+        StringBuilder sb = new StringBuilder("Para preparar este plato falta stock de:<br><br>");
+        if (receta != null) {
+            for (LineaBol lb : receta) {
+                Ingrediente ing = lb.getIngrediente();
+                if (ing != null && !ing.tieneStockSuficiente(lb.getCantidadGramos())) {
+                    sb.append("&bull; <b>").append(ing.getNombre()).append("</b>: necesita ")
+                      .append(lb.getCantidadGramos()).append(" g y quedan ")
+                      .append(ing.getStockDisponibleG()).append(" g");
+                    if (!ing.isActivo()) {
+                        sb.append(" (ingrediente dado de baja)");
+                    }
+                    sb.append("<br>");
+                }
+            }
         }
-        List<String> sinStock = new java.util.ArrayList<>();
+        sb.append("<br>El plato volverá a estar disponible automáticamente al reponer el stock desde Inventario.");
+        UITheme.mostrarMensaje(this, sb.toString(),
+                "Agotado: " + (nombrePlato == null || nombrePlato.isEmpty() ? "plato fijo" : nombrePlato),
+                JOptionPane.WARNING_MESSAGE);
+    }
+
+    /**
+     * Actualiza en el formulario la casilla "Activo en carta" y el texto de estado según lo que hay marcado:
+     * <ul>
+     * <li>Si algún ingrediente marcado no tiene stock para sus gramos (o no hay ninguno), la casilla se
+     * bloquea desmarcada y se muestra "No se puede activar: falta stock · Ver detalle".</li>
+     * <li>Si hay stock, la casilla se desbloquea con la decisión del admin y se muestra
+     * "Se puede pedir ahora" o "Retirado de la carta".</li>
+     * </ul>
+     *
+     * @param lbl           etiqueta donde se escribe el estado
+     * @param chk           casilla "Activo en carta"
+     * @param decisionAdmin lo que el admin ha decidido (activo o retirado)
+     * @param checksIng     casillas de ingredientes del formulario
+     * @param spinnersIng   gramos de cada ingrediente del formulario
+     */
+    private void actualizarEstadoRealPlato(JLabel lbl, JCheckBox chk, boolean decisionAdmin,
+            Map<Ingrediente, JCheckBox> checksIng, Map<Ingrediente, JSpinner> spinnersIng) {
         boolean algunoMarcado = false;
+        boolean faltaStock = false;
         for (Map.Entry<Ingrediente, JCheckBox> entry : checksIng.entrySet()) {
             if (!entry.getValue().isSelected()) continue;
             algunoMarcado = true;
-            Ingrediente ing = entry.getKey();
-            int gramos = (Integer) spinnersIng.get(ing).getValue();
-            if (!ing.tieneStockSuficiente(gramos)) {
-                sinStock.add(ing.getNombre());
+            int gramos = (Integer) spinnersIng.get(entry.getKey()).getValue();
+            if (!entry.getKey().tieneStockSuficiente(gramos)) {
+                faltaStock = true;
             }
         }
+
         if (!algunoMarcado) {
-            lbl.setText("Agotado ahora: la receta no tiene ingredientes");
-            lbl.setForeground(UITheme.getAlertErrFg());
-        } else if (!sinStock.isEmpty()) {
-            java.util.Collections.sort(sinStock);
-            String texto = "Agotado ahora: sin stock de " + String.join(", ", sinStock);
-            lbl.setText(texto);
-            lbl.setToolTipText(texto + ". Volverá a estar disponible al reponer el stock.");
-            lbl.setForeground(UITheme.getAlertErrFg());
+            chk.setEnabled(false);
+            chk.setSelected(false);
+            lbl.setText("Añade ingredientes a la receta para poder activarlo");
+            lbl.setForeground(UITheme.getTextMuted());
+            lbl.setCursor(Cursor.getDefaultCursor());
+        } else if (faltaStock) {
+            chk.setEnabled(false);
+            chk.setSelected(false);
+            String color = String.format("#%06X", UITheme.getAlertErrFg().getRGB() & 0xFFFFFF);
+            lbl.setText("<html><span style='color:" + color + ";'>No se puede activar: falta stock &middot; <u>Ver detalle</u></span></html>");
+            lbl.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         } else {
-            lbl.setText("Se puede pedir ahora");
-            lbl.setToolTipText(null);
-            lbl.setForeground(UITheme.getAlertOkFg());
+            chk.setEnabled(true);
+            chk.setSelected(decisionAdmin);
+            lbl.setText(decisionAdmin ? "Se puede pedir ahora" : "Retirado de la carta");
+            lbl.setForeground(decisionAdmin ? UITheme.getAlertOkFg() : UITheme.getTextMuted());
+            lbl.setCursor(Cursor.getDefaultCursor());
         }
     }
 
@@ -1473,7 +1593,8 @@ public class P09AdminWorkspacePanel extends JPanel {
      * porque a algún ingrediente de su receta le falta stock.
      *
      * @param p plato fijo
-     * @return "Disponible", "Retirado de la carta" (apagado a mano con el botón Disponibilidad) o "Agotado: sin stock de …"
+     * @return "Disponible", "Retirado de la carta" (apagado a mano con el botón Disponibilidad),
+     *         {@link #TEXTO_AGOTADO_STOCK} (falta stock; el detalle se ve con "Ver detalle") o "Agotado: receta vacía"
      */
     private String textoDisponibilidad(PlatoFijo p) {
         if (!p.isDisponible()) {
@@ -1481,7 +1602,7 @@ public class P09AdminWorkspacePanel extends JPanel {
         }
         if (!p.tieneStockParaPrepararse()) {
             List<String> faltan = p.getIngredientesSinStock();
-            return faltan.isEmpty() ? "Agotado: receta vacía" : "Agotado: sin stock de " + String.join(", ", faltan);
+            return faltan.isEmpty() ? "Agotado: receta vacía" : TEXTO_AGOTADO_STOCK;
         }
         return "Disponible";
     }
