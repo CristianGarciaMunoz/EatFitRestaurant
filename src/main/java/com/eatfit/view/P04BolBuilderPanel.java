@@ -428,15 +428,15 @@ public class P04BolBuilderPanel extends JPanel {
                 });
             }
 
+            // Si se escribe una cantidad no válida, el texto se mantiene al perder el foco (no vuelve a 50 en silencio):
+            // así el botón "Añadir" lee lo que el cliente escribió de verdad y puede avisarle
+            editor.getTextField().setFocusLostBehavior(JFormattedTextField.PERSIST);
+
             editor.getTextField().addActionListener(e -> {
-                try {
-                    int tecleado = Integer.parseInt(editor.getTextField().getText().trim());
-                    String aviso = kioscoController.validarLimiteCantidadIngrediente(ing, tecleado);
-                    if (aviso != null) {
-                        mostrarAlertaTemporal(aviso, false);
-                        spinnerGramos.setValue(maxPermitido);
-                    }
-                } catch (NumberFormatException ignored) {
+                String aviso = validarGramosTecleados(ing, editor.getTextField().getText());
+                if (aviso != null) {
+                    mostrarAlertaTemporal(aviso, false);
+                    restaurarGramosValidos(spinnerGramos);
                 }
             });
 
@@ -462,12 +462,17 @@ public class P04BolBuilderPanel extends JPanel {
 
             btnAdd.addActionListener(e -> {
                 try {
-                    int g = (Integer) spinnerGramos.getValue();
-                    String aviso = kioscoController.validarLimiteCantidadIngrediente(ing, g);
+                    // Se valida lo escrito en la caja, no el último valor válido del selector
+                    String texto = editor.getTextField().getText();
+                    String aviso = validarGramosTecleados(ing, texto);
                     if (aviso != null) {
-                        mostrarAlertaTemporal(aviso, true);
+                        // Aviso no invasivo en el banner de la derecha y NO se añade nada al bol
+                        mostrarAlertaTemporal(aviso + " No se ha añadido al bol.", false);
+                        restaurarGramosValidos(spinnerGramos);
                         return;
                     }
+                    int g = Integer.parseInt(texto.trim());
+                    spinnerGramos.setValue(g);
                     pesajesTemporales.put(ing.getIdIngrediente(), g);
                     bolBuilderController.agregarOActualizarIngrediente(ing, g);
                     actualizarMetricasEnVivo();
@@ -485,6 +490,38 @@ public class P04BolBuilderPanel extends JPanel {
 
         card.add(east);
         return card;
+    }
+
+    /**
+     * Comprueba la cantidad que el cliente ha escrito en la caja de gramos antes de añadirla al bol:
+     * debe ser un número entero, de al menos 1 g, no más de 500 g y con stock suficiente (RN-02 / RN-03).
+     *
+     * @param ing   ingrediente que se quiere añadir
+     * @param texto texto escrito en la caja de gramos
+     * @return mensaje de aviso si la cantidad no es válida, o {@code null} si se puede añadir
+     */
+    private String validarGramosTecleados(Ingrediente ing, String texto) {
+        int gramos;
+        try {
+            gramos = Integer.parseInt(texto == null ? "" : texto.trim());
+        } catch (NumberFormatException ex) {
+            return "Introduce una cantidad válida en gramos (entre 1 y 500).";
+        }
+        if (gramos < 1) {
+            return "La cantidad mínima es 1 g.";
+        }
+        String aviso = kioscoController.validarLimiteCantidadIngrediente(ing, gramos);
+        return (aviso == null) ? null : aviso + ".";
+    }
+
+    /**
+     * Devuelve la caja de gramos al último valor válido del selector, tras descartar una cantidad no permitida.
+     *
+     * @param spinner selector de gramos de la tarjeta
+     */
+    private void restaurarGramosValidos(JSpinner spinner) {
+        JFormattedTextField campo = ((JSpinner.DefaultEditor) spinner.getEditor()).getTextField();
+        campo.setValue(spinner.getValue());
     }
 
     /**
