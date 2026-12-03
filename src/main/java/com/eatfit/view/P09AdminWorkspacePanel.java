@@ -69,6 +69,12 @@ public class P09AdminWorkspacePanel extends JPanel {
     private final AdminController adminController;
 
     private CardLayout tabCardLayout;
+    /** Pestaña del panel de administración que se está viendo (se mantiene al cambiar de tema). */
+    private String tabActiva = "TAB_INVENTARIO";
+    /** Botones de pestaña de la barra lateral, por clave de pestaña, para marcar el seleccionado. */
+    private final Map<String, UITheme.RoundedButton> botonesSidebar = new java.util.LinkedHashMap<>();
+    /** Iconos de cada botón de pestaña: se redibujan con otro color al marcarlo como seleccionado. */
+    private final Map<String, java.util.function.Function<Color, Icon>> iconosSidebar = new java.util.HashMap<>();
     private JPanel tabContentPanel;
 
     // Subpaneles
@@ -161,14 +167,16 @@ public class P09AdminWorkspacePanel extends JPanel {
 
         // Botones de Navegación del Workspace con Iconos Vectoriales
         // (los botones son claros en modo claro, así que el icono va en verde de marca)
-        Color colorIconoSidebar = UITheme.isDarkMode() ? Color.WHITE : UITheme.getBrandPrimary();
-        sidebar.add(crearBotonSidebar("Inventario", UITheme.createBowlIcon(16, colorIconoSidebar), "TAB_INVENTARIO"));
+        // La pestaña seleccionada se marca en verde lima (ver marcarBotonSidebarActivo)
+        botonesSidebar.clear();
+        iconosSidebar.clear();
+        sidebar.add(crearBotonSidebar("Inventario", c -> UITheme.createBowlIcon(16, c), "TAB_INVENTARIO"));
         sidebar.add(Box.createVerticalStrut(10));
-        sidebar.add(crearBotonSidebar("Cocina", UITheme.createChipAiIcon(16, colorIconoSidebar), "TAB_COCINA"));
+        sidebar.add(crearBotonSidebar("Cocina", c -> UITheme.createChipAiIcon(16, c), "TAB_COCINA"));
         sidebar.add(Box.createVerticalStrut(10));
-        sidebar.add(crearBotonSidebar("Platos Fijos", UITheme.createLeafIcon(16, colorIconoSidebar), "TAB_PLATOS"));
+        sidebar.add(crearBotonSidebar("Platos Fijos", c -> UITheme.createLeafIcon(16, c), "TAB_PLATOS"));
         sidebar.add(Box.createVerticalStrut(10));
-        sidebar.add(crearBotonSidebar("Resumen del Día", UITheme.createBoltIcon(16, colorIconoSidebar), "TAB_RESUMEN"));
+        sidebar.add(crearBotonSidebar("Resumen del Día", c -> UITheme.createBoltIcon(16, c), "TAB_RESUMEN"));
 
         sidebar.add(Box.createVerticalGlue());
 
@@ -195,6 +203,7 @@ public class P09AdminWorkspacePanel extends JPanel {
         btnCerrar.setMaximumSize(new Dimension(200, 40));
         btnCerrar.addActionListener(e -> {
             adminController.cerrarSesion();
+            tabActiva = "TAB_INVENTARIO"; // la próxima sesión empieza en Inventario
             mainFrame.mostrarPantalla("P01");
         });
         sidebar.add(btnCerrar);
@@ -217,29 +226,61 @@ public class P09AdminWorkspacePanel extends JPanel {
         tabContentPanel.add(panelResumenDiario, "TAB_RESUMEN");
 
         add(tabContentPanel, BorderLayout.CENTER);
-        tabCardLayout.show(tabContentPanel, "TAB_INVENTARIO");
+        // Mantener la pestaña que se estaba viendo (por ejemplo, al cambiar entre modo claro y oscuro)
+        tabCardLayout.show(tabContentPanel, tabActiva);
+        marcarBotonSidebarActivo();
     }
 
     /**
-     * Crea un botón de la barra lateral que abre una pestaña.
+     * Crea un botón de la barra lateral que abre una pestaña y lo registra para poder marcarlo como seleccionado.
      *
-     * @param texto  texto del botón
-     * @param icon   icono
-     * @param tabKey nombre de la pestaña que abre
+     * @param texto        texto del botón
+     * @param crearIcono   función que dibuja el icono del botón en el color que se le pase
+     * @param tabKey       nombre de la pestaña que abre
      * @return botón de la barra lateral
      */
-    private JButton crearBotonSidebar(String texto, Icon icon, String tabKey) {
-        UITheme.RoundedButton btn = new UITheme.RoundedButton(texto, icon, UITheme.RoundedButton.ButtonStyle.SECONDARY,
-                14);
+    private JButton crearBotonSidebar(String texto, java.util.function.Function<Color, Icon> crearIcono, String tabKey) {
+        UITheme.RoundedButton btn = new UITheme.RoundedButton(texto, crearIcono.apply(colorIconoSidebar(false)),
+                UITheme.RoundedButton.ButtonStyle.SECONDARY, 14);
         btn.setAlignmentX(Component.LEFT_ALIGNMENT);
         btn.setPreferredSize(new Dimension(200, 42));
         btn.setMaximumSize(new Dimension(200, 42));
         btn.setFont(UITheme.FONT_BODY_BOLD);
         btn.addActionListener(e -> {
+            tabActiva = tabKey;
             tabCardLayout.show(tabContentPanel, tabKey);
+            marcarBotonSidebarActivo();
             refrescarDatosActivos();
         });
+        botonesSidebar.put(tabKey, btn);
+        iconosSidebar.put(tabKey, crearIcono);
         return btn;
+    }
+
+    /**
+     * Marca en la barra lateral el botón de la pestaña que se está viendo: fondo verde lima con texto
+     * e icono verde oscuro. El resto de botones vuelven al estilo normal.
+     */
+    private void marcarBotonSidebarActivo() {
+        for (Map.Entry<String, UITheme.RoundedButton> entry : botonesSidebar.entrySet()) {
+            boolean activo = entry.getKey().equals(tabActiva);
+            UITheme.RoundedButton btn = entry.getValue();
+            btn.setStyle(activo ? UITheme.RoundedButton.ButtonStyle.ACCENT_LIME : UITheme.RoundedButton.ButtonStyle.SECONDARY);
+            btn.setIcon(iconosSidebar.get(entry.getKey()).apply(colorIconoSidebar(activo)));
+        }
+    }
+
+    /**
+     * Color del icono de un botón de la barra lateral.
+     *
+     * @param activo si el botón es el de la pestaña seleccionada
+     * @return verde oscuro sobre el lima si está seleccionado; si no, verde de marca (modo claro) o blanco (modo oscuro)
+     */
+    private Color colorIconoSidebar(boolean activo) {
+        if (activo) {
+            return UITheme.getAccentLimeText();
+        }
+        return UITheme.isDarkMode() ? Color.WHITE : UITheme.getBrandPrimary();
     }
 
     // ==========================================
@@ -1366,11 +1407,11 @@ public class P09AdminWorkspacePanel extends JPanel {
      * porque a algún ingrediente de su receta le falta stock.
      *
      * @param p plato fijo
-     * @return "Disponible", "No disponible (manual)" o "Agotado: sin stock de …"
+     * @return "Disponible", "Retirado de la carta" (apagado a mano con el botón Disponibilidad) o "Agotado: sin stock de …"
      */
     private String textoDisponibilidad(PlatoFijo p) {
         if (!p.isDisponible()) {
-            return "No disponible (manual)";
+            return "Retirado de la carta";
         }
         if (!p.tieneStockParaPrepararse()) {
             List<String> faltan = p.getIngredientesSinStock();

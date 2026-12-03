@@ -369,6 +369,12 @@ public class P04BolBuilderPanel extends JPanel {
         lblMacros.setAlignmentX(Component.LEFT_ALIGNMENT);
         card.add(lblMacros);
 
+        // Alérgenos del ingrediente (si tiene), visibles antes de añadirlo al bol, igual que en los platos fijos
+        if (ing.getAlergenos() != null && !ing.getAlergenos().isEmpty()) {
+            card.add(Box.createVerticalStrut(6));
+            card.add(crearFilaAlergenosIngrediente(ing, agotado));
+        }
+
         card.add(Box.createVerticalGlue());
         card.add(Box.createVerticalStrut(10));
 
@@ -504,6 +510,84 @@ public class P04BolBuilderPanel extends JPanel {
 
         card.add(east);
         return card;
+    }
+
+    /**
+     * Crea la fila de etiquetas naranjas con los alérgenos de un ingrediente (mismo estilo que en la carta de platos fijos).
+     * Si no caben en una línea, pasan a la siguiente sin solaparse.
+     *
+     * @param ing     ingrediente con sus alérgenos
+     * @param agotado si el ingrediente está agotado (las etiquetas salen apagadas)
+     * @return panel con una etiqueta por alérgeno
+     */
+    private JPanel crearFilaAlergenosIngrediente(Ingrediente ing, boolean agotado) {
+        JPanel fila = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 3)) {
+            /**
+             * Calcula el alto necesario repartiendo las etiquetas en varias líneas según el ancho disponible,
+             * porque {@code FlowLayout} por sí solo siempre pide una única línea.
+             *
+             * @return tamaño preferido con todas las líneas de etiquetas
+             */
+            @Override
+            public Dimension getPreferredSize() {
+                int ancho = getWidth() > 0 ? getWidth() : 250;
+                FlowLayout fl = (FlowLayout) getLayout();
+                int x = 0, alto = fl.getVgap(), altoLinea = 0;
+                for (Component c : getComponents()) {
+                    Dimension d = c.getPreferredSize();
+                    if (x > 0 && x + d.width + fl.getHgap() > ancho) {
+                        alto += altoLinea + fl.getVgap();
+                        x = 0;
+                        altoLinea = 0;
+                    }
+                    x += d.width + fl.getHgap();
+                    altoLinea = Math.max(altoLinea, d.height);
+                }
+                alto += altoLinea + fl.getVgap();
+                return new Dimension(ancho, alto);
+            }
+
+            /** @return como máximo el alto calculado, para que la tarjeta no estire la fila de alérgenos */
+            @Override
+            public Dimension getMaximumSize() {
+                return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+            }
+        };
+        fila.setOpaque(false);
+        fila.setAlignmentX(Component.LEFT_ALIGNMENT);
+        // Quitar el margen izquierdo del FlowLayout para alinear con el texto de las macros
+        fila.setBorder(BorderFactory.createEmptyBorder(0, -4, 0, 0));
+
+        Color fondo = agotado ? UITheme.getBgSurfaceAlt() : UITheme.getAlertWarnBg();
+        Color texto = agotado ? UITheme.getTextMuted() : UITheme.getAlertWarnFg();
+        for (Alergeno a : ing.getAlergenos()) {
+            UITheme.RoundedPanel badge = new UITheme.RoundedPanel(10, fondo, texto, true);
+            badge.setLayout(new FlowLayout(FlowLayout.CENTER, 7, 2));
+            JLabel lbl = new JLabel(a.getNombre());
+            lbl.setFont(UITheme.FONT_SMALL_BOLD);
+            lbl.setForeground(texto);
+            badge.add(lbl);
+            badge.setToolTipText("Contiene " + a.getNombre().toLowerCase());
+            fila.add(badge);
+        }
+        // Al cambiar el ancho de la tarjeta, recalcular cuántas líneas hacen falta
+        fila.addComponentListener(new java.awt.event.ComponentAdapter() {
+            private int anchoAnterior = -1;
+
+            /**
+             * Si cambia el ancho, vuelve a calcular el alto de la fila de alérgenos.
+             *
+             * @param e evento de cambio de tamaño
+             */
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                if (fila.getWidth() != anchoAnterior) {
+                    anchoAnterior = fila.getWidth();
+                    fila.revalidate();
+                }
+            }
+        });
+        return fila;
     }
 
     /**
