@@ -54,7 +54,7 @@ public class AuthService {
         // 1. Verificar si está activo el bloqueo temporal
         if (ahora < bloqueoHastaTimestamp) {
             long segundosRestantes = Math.max(1, (bloqueoHastaTimestamp - ahora) / 1000);
-            String mensaje = "Acceso bloqueado temporalmente por intentos fallidos reiterados (CL-13). Espera "
+            String mensaje = "Acceso bloqueado temporalmente por intentos fallidos reiterados. Espera "
                     + segundosRestantes + " segundos.";
             LOGGER.warning(mensaje);
             throw new IllegalStateException(mensaje);
@@ -102,7 +102,7 @@ public class AuthService {
         if (intentosFallidosConsecutivos >= MAX_INTENTOS_FALLIDOS) {
             bloqueoHastaTimestamp = System.currentTimeMillis() + TIEMPO_BLOQUEO_MS;
             intentosFallidosConsecutivos = 0;
-            LOGGER.warning("Se ha alcanzado el límite de 3 intentos fallidos consecutivos. Sistema bloqueado durante 60 segundos (CL-13).");
+            LOGGER.warning("Se ha alcanzado el límite de 3 intentos fallidos consecutivos. Sistema bloqueado durante 60 segundos.");
         }
     }
 

@@ -139,7 +139,7 @@ public class CatalogoService {
             throw new IllegalArgumentException("Identificador de ingrediente no válido.");
         }
         if (nuevoStockG < 0) {
-            throw new IllegalArgumentException("El stock no puede ser un valor negativo (CL-02).");
+            throw new IllegalArgumentException("El stock no puede ser un valor negativo.");
         }
         return ingredienteDAO.updateStock(idIngrediente, nuevoStockG);
     }
@@ -205,15 +205,15 @@ public class CatalogoService {
             throw new IllegalArgumentException("El ingrediente no puede ser nulo.");
         }
         if (ing.getNombre() == null || ing.getNombre().trim().isEmpty()) {
-            throw new IllegalArgumentException("El nombre del ingrediente es obligatorio (CL-02).");
+            throw new IllegalArgumentException("El nombre del ingrediente es obligatorio.");
         }
         if (ing.getCategoria() == null || ing.getCategoria().trim().isEmpty()) {
-            throw new IllegalArgumentException("La categoría del ingrediente es obligatoria (CL-02).");
+            throw new IllegalArgumentException("La categoría del ingrediente es obligatoria.");
         }
         if (ing.getCalorias100g() < 0 || ing.getProteinas100g() < 0 ||
             ing.getCarbohidratos100g() < 0 || ing.getGrasas100g() < 0 ||
             ing.getPrecio100g() < 0 || ing.getStockDisponibleG() < 0) {
-            throw new IllegalArgumentException("Los valores nutricionales, precio y stock deben ser mayores o iguales a 0 (CL-02).");
+            throw new IllegalArgumentException("Los valores nutricionales, precio y stock deben ser mayores o iguales a 0.");
         }
     }
 
@@ -228,10 +228,10 @@ public class CatalogoService {
             throw new IllegalArgumentException("El plato fijo no puede ser nulo.");
         }
         if (plato.getNombre() == null || plato.getNombre().trim().isEmpty()) {
-            throw new IllegalArgumentException("El nombre del plato fijo es obligatorio (CL-02).");
+            throw new IllegalArgumentException("El nombre del plato fijo es obligatorio.");
         }
         if (plato.getPrecioBase() <= 0) {
-            throw new IllegalArgumentException("El precio base del plato fijo debe ser mayor que 0 (CL-02).");
+            throw new IllegalArgumentException("El precio base del plato fijo debe ser mayor que 0.");
         }
     }
 }

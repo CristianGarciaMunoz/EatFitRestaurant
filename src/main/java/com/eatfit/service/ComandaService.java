@@ -104,7 +104,7 @@ public class ComandaService {
         boolean sinPlatos = (comanda.getPlatosFijos() == null || comanda.getPlatosFijos().isEmpty());
 
         if (sinBoles && sinPlatos) {
-            throw new IllegalArgumentException("No se puede enviar una comanda vacía a cocina (CL-05).");
+            throw new IllegalArgumentException("No se puede enviar una comanda vacía a cocina.");
         }
 
         // Validar límite de ingredientes por bol (RN-01)
@@ -112,7 +112,7 @@ public class ComandaService {
             for (BolPersonalizado bol : comanda.getBoles()) {
                 if (!validarLimiteIngredientes(bol)) {
                     throw new IllegalStateException("Uno de los boles supera el límite de "
-                            + BolPersonalizado.MAX_INGREDIENTES + " ingredientes (RN-01 / CL-04).");
+                            + BolPersonalizado.MAX_INGREDIENTES + " ingredientes.");
                 }
             }
         }

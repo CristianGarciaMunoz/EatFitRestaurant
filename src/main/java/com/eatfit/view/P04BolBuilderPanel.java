@@ -3,6 +3,7 @@ package com.eatfit.view;
 import com.eatfit.controller.BolBuilderController;
 import com.eatfit.controller.KioscoController;
 import com.eatfit.model.Alergeno;
+import com.eatfit.model.BolPersonalizado;
 import com.eatfit.model.Ingrediente;
 import com.eatfit.model.LineaBol;
 
@@ -314,6 +315,7 @@ public class P04BolBuilderPanel extends JPanel {
     /**
      * Crea la tarjeta de un ingrediente: icono, nombre, datos nutricionales, selector de gramos y botón para añadirlo.
      * Si no hay stock, la tarjeta sale en gris y desactivada. El selector no deja pasar del máximo permitido.
+     * Si el bol ya tiene 8 ingredientes, los que no están en él se muestran con el botón "Añadir" desactivado.
      *
      * @param ing ingrediente a mostrar
      * @return tarjeta del ingrediente
@@ -484,6 +486,18 @@ public class P04BolBuilderPanel extends JPanel {
                 }
             });
 
+            // Bol completo (8 ingredientes): los ingredientes que aún no están en el bol no se pueden añadir.
+            // Los que ya están siguen pudiendo cambiar sus gramos con "Actualizar", porque eso no añade nada nuevo.
+            boolean bolCompleto = bolBuilderController.getCantidadIngredientesActuales() >= BolPersonalizado.MAX_INGREDIENTES;
+            if (bolCompleto && gramosActuales == 0) {
+                spinnerGramos.setEnabled(false);
+                btnAdd.setEnabled(false);
+                String motivo = "Tu bol ya tiene " + BolPersonalizado.MAX_INGREDIENTES
+                        + " ingredientes. Quita alguno para añadir otro.";
+                btnAdd.setToolTipText(motivo);
+                spinnerGramos.setToolTipText(motivo);
+            }
+
             east.add(spinnerGramos);
             east.add(btnAdd);
         }
@@ -550,7 +564,9 @@ public class P04BolBuilderPanel extends JPanel {
         int numIng = bolBuilderController.getCantidadIngredientesActuales();
 
         if (lblContadorIngredientes != null) {
-            lblContadorIngredientes.setText(numIng + " / 8 ingredientes");
+            lblContadorIngredientes.setText(numIng >= BolPersonalizado.MAX_INGREDIENTES
+                    ? numIng + " / 8 · Bol completo"
+                    : numIng + " / 8 ingredientes");
             lblContadorIngredientes.setForeground(numIng == 8 ? UITheme.getAlertErrFg() : UITheme.getBrandPrimary());
         }
 

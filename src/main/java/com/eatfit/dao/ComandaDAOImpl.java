@@ -51,7 +51,7 @@ public class ComandaDAOImpl implements ComandaDAO {
         }
         if ((comanda.getBoles() == null || comanda.getBoles().isEmpty()) &&
             (comanda.getPlatosFijos() == null || comanda.getPlatosFijos().isEmpty())) {
-            throw new IllegalArgumentException("No se puede registrar una comanda vacía (CL-05).");
+            throw new IllegalArgumentException("No se puede registrar una comanda vacía.");
         }
 
         Connection conn = null;
@@ -110,7 +110,7 @@ public class ComandaDAOImpl implements ComandaDAO {
                             if (!activo || stockActual < requeridos) {
                                 conn.rollback();
                                 String msg = "Stock insuficiente para el ingrediente '" + nombre +
-                                        "'. Requeridos: " + requeridos + "g, Disponibles: " + stockActual + "g (E-01 / RN-03).";
+                                        "'. Requeridos: " + requeridos + "g, Disponibles: " + stockActual + "g.";
                                 LOGGER.warning(msg);
                                 throw new IllegalStateException(msg);
                             }

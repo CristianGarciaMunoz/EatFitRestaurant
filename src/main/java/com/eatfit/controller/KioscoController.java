@@ -206,7 +206,7 @@ public class KioscoController {
         this.comandasEnviadasMesa.clear();
         this.comandaActual = new Comanda(this.numeroMesa);
         this.comandasActualesPorMesa.put(this.numeroMesa, this.comandaActual);
-        LOGGER.info("Sesión de la Mesa " + numeroMesa + " reiniciada y comandas archivadas lógicamente (RN-10).");
+        LOGGER.info("Sesión de la Mesa " + numeroMesa + " reiniciada y comandas archivadas lógicamente.");
     }
 
     /** @return comandas ya enviadas a cocina por esta mesa en la sesión actual */
