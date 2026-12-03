@@ -1107,7 +1107,9 @@ public class P09AdminWorkspacePanel extends JPanel {
 
         JTextField txtNombre = new JTextField(editando ? platoEditar.getNombre() : "");
         JTextField txtPrecio = new JTextField(editando ? formatearDecimal(platoEditar.getPrecioBase()) : "12.50");
-        JCheckBox chkDisponible = new JCheckBox("Disponible en carta", !editando || platoEditar.isDisponible());
+        // Interruptor del admin: decide si el plato está en la carta. El stock se comprueba aparte (ver lblEstadoReal)
+        JCheckBox chkDisponible = new JCheckBox("Activo en carta", !editando || platoEditar.isDisponible());
+        chkDisponible.setToolTipText("Desmárcalo para retirar el plato de la carta aunque haya stock.");
         UITheme.estilizarCampoFormulario(txtNombre);
         UITheme.estilizarCampoFormulario(txtPrecio);
         UITheme.estilizarCheckBox(chkDisponible);
@@ -1130,7 +1132,18 @@ public class P09AdminWorkspacePanel extends JPanel {
         JPanel fila = new JPanel(new GridLayout(1, 2, 16, 0));
         fila.setOpaque(false);
         fila.add(UITheme.crearGrupoCampo("Precio base (€)", txtPrecio));
-        fila.add(UITheme.crearGrupoCampo("Estado", chkDisponible));
+        // Debajo del interruptor se indica si el plato se puede pedir de verdad ahora mismo (stock incluido)
+        JLabel lblEstadoReal = new JLabel(" ");
+        lblEstadoReal.setFont(UITheme.FONT_SMALL_BOLD);
+        lblEstadoReal.setBorder(BorderFactory.createEmptyBorder(2, 2, 0, 0));
+        JPanel estadoBox = new JPanel();
+        estadoBox.setLayout(new BoxLayout(estadoBox, BoxLayout.Y_AXIS));
+        estadoBox.setOpaque(false);
+        chkDisponible.setAlignmentX(Component.LEFT_ALIGNMENT);
+        lblEstadoReal.setAlignmentX(Component.LEFT_ALIGNMENT);
+        estadoBox.add(chkDisponible);
+        estadoBox.add(lblEstadoReal);
+        fila.add(UITheme.crearGrupoCampo("Estado", estadoBox));
         datos.add(fila, BorderLayout.CENTER);
         datos.add(UITheme.crearGrupoCampo("Descripción", scrollDesc), BorderLayout.SOUTH);
 
@@ -1160,7 +1173,9 @@ public class P09AdminWorkspacePanel extends JPanel {
         Runnable actualizarContador = () -> {
             long n = checksIng.values().stream().filter(JCheckBox::isSelected).count();
             lblContador.setText(n == 1 ? "1 seleccionado" : n + " seleccionados");
+            actualizarEstadoRealPlato(lblEstadoReal, chkDisponible.isSelected(), checksIng, spinnersIng);
         };
+        chkDisponible.addActionListener(e -> actualizarContador.run());
 
         for (Ingrediente ing : todosIngredientes) {
             JPanel row = new JPanel(new BorderLayout(10, 0));
@@ -1187,6 +1202,8 @@ public class P09AdminWorkspacePanel extends JPanel {
                 spn.setEnabled(chk.isSelected());
                 actualizarContador.run();
             });
+            // Cambiar los gramos de la receta también puede hacer que falte stock
+            spn.addChangeListener(e -> actualizarContador.run());
 
             JLabel lblG = new JLabel("g");
             lblG.setFont(UITheme.FONT_SMALL_BOLD);
@@ -1399,6 +1416,55 @@ public class P09AdminWorkspacePanel extends JPanel {
             }
         }
         return null;
+    }
+
+    /**
+     * Muestra en el formulario del plato si se puede pedir de verdad ahora mismo, según lo que hay marcado:
+     * <ul>
+     * <li>"Retirado de la carta" si el admin ha desmarcado "Activo en carta".</li>
+     * <li>"Agotado ahora: sin stock de …" si algún ingrediente marcado no tiene stock para sus gramos.</li>
+     * <li>"Agotado ahora: la receta no tiene ingredientes" si no hay ninguno marcado.</li>
+     * <li>"Se puede pedir ahora" en otro caso.</li>
+     * </ul>
+     * Así la casilla (decisión del admin) no se confunde con la disponibilidad real, que también depende del stock.
+     *
+     * @param lbl         etiqueta donde se escribe el estado
+     * @param activo      si "Activo en carta" está marcado
+     * @param checksIng   casillas de ingredientes del formulario
+     * @param spinnersIng gramos de cada ingrediente del formulario
+     */
+    private void actualizarEstadoRealPlato(JLabel lbl, boolean activo, Map<Ingrediente, JCheckBox> checksIng,
+            Map<Ingrediente, JSpinner> spinnersIng) {
+        if (!activo) {
+            lbl.setText("Retirado de la carta");
+            lbl.setForeground(UITheme.getTextMuted());
+            return;
+        }
+        List<String> sinStock = new java.util.ArrayList<>();
+        boolean algunoMarcado = false;
+        for (Map.Entry<Ingrediente, JCheckBox> entry : checksIng.entrySet()) {
+            if (!entry.getValue().isSelected()) continue;
+            algunoMarcado = true;
+            Ingrediente ing = entry.getKey();
+            int gramos = (Integer) spinnersIng.get(ing).getValue();
+            if (!ing.tieneStockSuficiente(gramos)) {
+                sinStock.add(ing.getNombre());
+            }
+        }
+        if (!algunoMarcado) {
+            lbl.setText("Agotado ahora: la receta no tiene ingredientes");
+            lbl.setForeground(UITheme.getAlertErrFg());
+        } else if (!sinStock.isEmpty()) {
+            java.util.Collections.sort(sinStock);
+            String texto = "Agotado ahora: sin stock de " + String.join(", ", sinStock);
+            lbl.setText(texto);
+            lbl.setToolTipText(texto + ". Volverá a estar disponible al reponer el stock.");
+            lbl.setForeground(UITheme.getAlertErrFg());
+        } else {
+            lbl.setText("Se puede pedir ahora");
+            lbl.setToolTipText(null);
+            lbl.setForeground(UITheme.getAlertOkFg());
+        }
     }
 
     /**
