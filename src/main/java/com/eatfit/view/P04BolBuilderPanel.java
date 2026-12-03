@@ -547,6 +547,7 @@ public class P04BolBuilderPanel extends JPanel {
                 return new Dimension(ancho, alto);
             }
 
+            /** @return como máximo el alto calculado, para que la tarjeta no estire la fila de alérgenos */
             @Override
             public Dimension getMaximumSize() {
                 return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
