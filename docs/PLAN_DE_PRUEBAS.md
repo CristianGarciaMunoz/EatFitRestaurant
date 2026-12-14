@@ -209,3 +209,67 @@ Los 71 casos (92 ejecuciones) pasan. Las pruebas no encontraron ningún error en
 Al ejecutar `mvn clean test` se lanzan las 132 pruebas y se genera `target/site/jacoco/index.html`.
 Cobertura de la lógica de negocio (paquetes model, service y controller): instrucciones del **34 % al 70 %** y ramas del **37 % al 62 %**.
 Las capturas del informe están en `docs/img/jacoco_*.png`.
+
+## 9. Bloques 3 y 4: depuración, análisis estático, integración y seguridad
+
+El detalle completo (los 7 pasos de la depuración, las fichas de cada hallazgo y el registro de uso de IA) está en `docs/Documento_de_Pruebas_y_Detección_de_Errores.docx`, puntos 3, 4 y 5.
+
+### 9.1 Casos nuevos
+
+| ID | Clase | Qué comprueba |
+|---|---|---|
+| CP76 | `KioscoControllerStockAcumuladoTest` | Una segunda ración de un plato sin stock para ambas se rechaza, con un aviso que nombra el ingrediente (DEF-01). |
+| CP77 | `KioscoControllerStockAcumuladoTest` | Un bol y un plato que comparten ingrediente suman su consumo (DEF-01). |
+| CP78 | `KioscoControllerStockAcumuladoTest` | Con stock suficiente se aceptan las dos raciones (la corrección no es demasiado estricta). |
+| CP79 | `KioscoControllerStockAcumuladoTest` | Quitar una ración de la comanda libera su stock. |
+| CP80 | `KioscoControllerStockAcumuladoTest` | Dos boles con el mismo ingrediente suman su consumo (DEF-01). |
+| MK36 | `AsistenteIAServiceMockitoTest` | La clave de Gemini viaja en la cabecera `x-goog-api-key` y no en la URL (AUD-01, con `ArgumentCaptor`). |
+| IT01 | `ComandaMySQLIntegracionTest` | Enviar una comanda la guarda y descuenta exactamente el stock en MySQL. |
+| IT02 | `ComandaMySQLIntegracionTest` | Sin stock suficiente se hace *rollback*: no se guarda nada ni cambia el stock. |
+| IT03 | `ComandaMySQLIntegracionTest` | Cancelar una comanda pendiente repone el stock; la segunda cancelación se rechaza. |
+| IT04 | `ComandaMySQLIntegracionTest` | Login real con BCrypt; `' OR '1'='1` no permite entrar. |
+
+Las pruebas de integración usan una base de datos aparte (`eatfit_test`) que se crea y se borra en cada ejecución. Si no hay MySQL, se omiten.
+
+### 9.2 Error real corregido (DEF-01)
+
+El kiosco validaba el stock ración a ración y no para la comanda entera. Por eso dejaba añadir dos raciones cuando solo había stock para una, y la comanda completa fallaba al enviarla a cocina. CP76, CP77 y CP80 fallaban antes de la corrección. Se corrigió en `KioscoController.validarStockAcumulado` y en el aviso de P04.
+
+### 9.3 Análisis estático (SpotBugs)
+
+Se pasó de 40 avisos a 15, todos revisados:
+
+- **Corregidos:**
+  - SA-01: objeto inútil en `ComandaDAOImpl`.
+  - SA-02: lista interna expuesta en `KioscoController`.
+  - SA-03: ramas duplicadas en P08.
+  - SA-04: `switch` sin `default` en `MainFrame`.
+- **Excluidos con justificación en `spotbugs-exclude.xml`:** las referencias compartidas de las vistas (MVC) y el `\n` del prompt de Gemini.
+
+### 9.4 Auditoría de seguridad
+
+| ID | Problema | Gravedad | Estado |
+|---|---|---|---|
+| AUD-01 | Clave de Gemini en la URL | Media | Corregido (MK36) |
+| AUD-02 | Cuerpo de error de la API en el log | Baja | Corregido (MK02) |
+| AUD-03 | Detalle técnico de la excepción mostrado al cliente en P06 | Baja | Corregido |
+| AUD-04 | Administrador por defecto `admin`/`1234` | Alta | Recomendación |
+| AUD-05 | Bloqueo por intentos fallidos solo en memoria | Baja | Aceptado |
+| AUD-06 | El aviso de stock muestra cantidades exactas | Baja | Aceptado |
+| AUD-07 | Usuario `root` de MySQL en la configuración de ejemplo | Media | Recomendación |
+| AUD-08 | jBCrypt 0.4 sin mantenimiento | Baja | Aceptado |
+
+Falsos positivos: inyección SQL (todo usa `PreparedStatement`), secretos en el repositorio (solo hay textos de ejemplo) e inyección de prompt (la IA solo devuelve texto).
+
+### 9.5 Resultado final
+
+```
+mvn clean test
+Tests run: 142, Failures: 0, Errors: 0, Skipped: 4   (integración omitida sin MySQL)
+BUILD SUCCESS
+
+mvn test -Dtest=ComandaMySQLIntegracionTest -Dtest.db.password=****
+Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+```
+
+Cobertura de la lógica de negocio: **72 % de instrucciones y 64 % de ramas**.
