@@ -10,6 +10,7 @@ import java.util.logging.Logger;
 import com.eatfit.model.BolPersonalizado;
 import com.eatfit.model.Comanda;
 import com.eatfit.model.Ingrediente;
+import com.eatfit.model.LineaBol;
 import com.eatfit.model.PlatoFijo;
 import com.eatfit.service.AsistenteIAService;
 import com.eatfit.service.CalculadoraNutricionalService;
@@ -97,6 +98,7 @@ public class KioscoController {
                     "El plato '" + plato.getNombre() + "' está agotado: falta stock de "
                             + String.join(", ", plato.getIngredientesSinStock()) + ".");
         }
+        validarStockAcumulado(plato.getIngredientesBase());
         comandaActual.agregarPlatoFijo(plato);
         LOGGER.info("Plato fijo '" + plato.getNombre() + "' añadido a la comanda de la Mesa " + numeroMesa);
     }
@@ -110,8 +112,72 @@ public class KioscoController {
         if (bol == null || bol.getLineasIngredientes() == null || bol.getLineasIngredientes().isEmpty()) {
             throw new IllegalArgumentException("No se puede añadir un bol personalizado vacío a la comanda.");
         }
+        validarStockAcumulado(bol.getLineasIngredientes());
         comandaActual.agregarBol(bol);
         LOGGER.info("Bol personalizado añadido a la comanda de la Mesa " + numeroMesa);
+    }
+
+    /**
+     * Comprueba que hay stock para lo que se quiere añadir <b>sumado</b> a lo que
+     * ya contiene la comanda actual (corrección del defecto DEF-01).
+     * <p>
+     * Antes solo se comprobaba una ración, así que se podían añadir dos platos
+     * con stock para uno y el error no aparecía hasta enviar el pedido a cocina.
+     * Los gramos se agrupan por id de ingrediente, porque un plato y un bol
+     * pueden compartir ingredientes.
+     *
+     * @param nuevasLineas ingredientes y gramos del producto que se quiere añadir
+     * @throws IllegalStateException si algún ingrediente no tiene stock suficiente
+     *                               para el total de la comanda
+     */
+    private void validarStockAcumulado(List<LineaBol> nuevasLineas) {
+        if (nuevasLineas == null || nuevasLineas.isEmpty()) {
+            return;
+        }
+        Map<Integer, Integer> reservados = new HashMap<>();
+        for (BolPersonalizado b : comandaActual.getBoles()) {
+            sumarGramos(reservados, b.getLineasIngredientes());
+        }
+        for (PlatoFijo p : comandaActual.getPlatosFijos()) {
+            sumarGramos(reservados, p.getIngredientesBase());
+        }
+        Map<Integer, Integer> nuevos = new HashMap<>();
+        Map<Integer, Ingrediente> ingredientes = new HashMap<>();
+        for (LineaBol lb : nuevasLineas) {
+            if (lb.getIngrediente() != null) {
+                nuevos.merge(lb.getIngrediente().getIdIngrediente(), lb.getCantidadGramos(), Integer::sum);
+                ingredientes.putIfAbsent(lb.getIngrediente().getIdIngrediente(), lb.getIngrediente());
+            }
+        }
+        List<String> sinStock = new ArrayList<>();
+        for (Map.Entry<Integer, Integer> e : nuevos.entrySet()) {
+            Ingrediente ing = ingredientes.get(e.getKey());
+            int total = e.getValue() + reservados.getOrDefault(e.getKey(), 0);
+            if (!ing.tieneStockSuficiente(total)) {
+                sinStock.add(ing.getNombre());
+            }
+        }
+        if (!sinStock.isEmpty()) {
+            throw new IllegalStateException("No queda stock suficiente de " + String.join(", ", sinStock)
+                    + " para añadir otra ración a la comanda. Prueba con otro plato o ingrediente.");
+        }
+    }
+
+    /**
+     * Suma al mapa los gramos de cada ingrediente de las líneas indicadas.
+     *
+     * @param acumulado mapa id de ingrediente → gramos, que se modifica
+     * @param lineas    líneas de un bol o de la receta de un plato (puede ser null)
+     */
+    private static void sumarGramos(Map<Integer, Integer> acumulado, List<LineaBol> lineas) {
+        if (lineas == null) {
+            return;
+        }
+        for (LineaBol lb : lineas) {
+            if (lb.getIngrediente() != null) {
+                acumulado.merge(lb.getIngrediente().getIdIngrediente(), lb.getCantidadGramos(), Integer::sum);
+            }
+        }
     }
 
     /**
@@ -209,9 +275,15 @@ public class KioscoController {
         LOGGER.info("Sesión de la Mesa " + numeroMesa + " reiniciada y comandas archivadas lógicamente.");
     }
 
-    /** @return comandas ya enviadas a cocina por esta mesa en la sesión actual */
+    /**
+     * Devuelve las comandas ya enviadas a cocina por esta mesa en la sesión actual.
+     * La lista es de solo lectura: las altas y bajas se hacen solo desde el controlador
+     * (enviarComandaACocina / reiniciarSesionMesa), así nadie puede alterar el historial desde fuera.
+     *
+     * @return vista no modificable de las comandas enviadas
+     */
     public List<Comanda> getComandasEnviadasMesa() {
-        return comandasEnviadasMesa;
+        return Collections.unmodifiableList(comandasEnviadasMesa);
     }
 
     /**

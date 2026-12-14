@@ -942,7 +942,13 @@ public class P04BolBuilderPanel extends JPanel {
             return;
         }
 
-        kioscoController.agregarBolAComanda(bolBuilderController.getBolEnCurso());
+        try {
+            kioscoController.agregarBolAComanda(bolBuilderController.getBolEnCurso());
+        } catch (IllegalStateException | IllegalArgumentException ex) {
+            // Stock insuficiente para el total de la comanda (DEF-01): se avisa y el bol se conserva
+            UITheme.mostrarMensaje(this, ex.getMessage(), "Stock insuficiente", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
         mainFrame.actualizarBarraSuperior();
 
         // Reinicio completo del constructor de boles y estado visual

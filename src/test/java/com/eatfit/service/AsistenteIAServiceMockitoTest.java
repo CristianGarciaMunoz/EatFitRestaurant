@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -87,10 +88,11 @@ class AsistenteIAServiceMockitoTest {
     void errorHttp() throws Exception {
         catalogoConUnPlato();
         when(respuesta.statusCode()).thenReturn(500);
-        when(respuesta.body()).thenReturn("{\"error\":\"internal\"}");
         when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(respuesta);
 
         assertEquals(AsistenteIAService.MENSAJE_MODO_DEGRADADO, servicio.consultarAsistente("Hola"));
+        // AUD-01: con error HTTP no se lee (ni se registra en el log) el cuerpo de la respuesta
+        verify(respuesta, never()).body();
     }
 
     @Test
@@ -165,5 +167,26 @@ class AsistenteIAServiceMockitoTest {
     void preguntaNula() {
         assertTrue(servicio.consultarAsistente(null).startsWith("Por favor"));
         verifyNoInteractions(httpClient);
+    }
+
+    @Test
+    @DisplayName("MK36 Seguridad: la clave de API viaja en la cabecera x-goog-api-key, nunca en la URL")
+    @SuppressWarnings("unchecked")
+    void claveEnCabeceraYNoEnUrl() throws Exception {
+        catalogoConUnPlato();
+        when(respuesta.statusCode()).thenReturn(200);
+        when(respuesta.body()).thenReturn(JSON_OK);
+        ArgumentCaptor<HttpRequest> peticion = ArgumentCaptor.forClass(HttpRequest.class);
+        when(httpClient.send(peticion.capture(), any(HttpResponse.BodyHandler.class))).thenReturn(respuesta);
+
+        servicio.consultarAsistente("¿Qué plato me recomiendas?");
+
+        HttpRequest enviada = peticion.getValue();
+        // La URL acaba en logs de proxies y servidores: no debe llevar la clave
+        assertFalse(enviada.uri().toString().contains("key="), "La URL no debe contener la clave");
+        assertFalse(enviada.uri().toString().contains("clave-ficticia-solo-para-pruebas"));
+        // La clave (ficticia en pruebas) se envía en su cabecera
+        assertEquals("clave-ficticia-solo-para-pruebas",
+                enviada.headers().firstValue("x-goog-api-key").orElse(null));
     }
 }
