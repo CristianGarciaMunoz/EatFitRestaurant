@@ -194,3 +194,18 @@ Los 71 casos (92 ejecuciones) pasan. Las pruebas no encontraron ningún error en
 **Observaciones de diseño confirmadas por las pruebas:**
 - Volver a añadir un ingrediente **sustituye** sus gramos y no los suma (CP13). Es lo que espera la pantalla del creador de boles, que trabaja con una cantidad por ingrediente.
 - La validación de stock del servicio se hace bol a bol. Si dos boles de la misma comanda piden el mismo ingrediente, lo que garantiza que no se venda más stock del que hay es la transacción del DAO, que hace *rollback* (CP48).
+
+## 8. Bloque 2: Mockito y cobertura con JaCoCo
+
+| Archivo | Contenido |
+|---|---|
+| `src/test/java/com/eatfit/service/AsistenteIAServiceMockitoTest.java` | MK01–MK09. API de Gemini simulada: respuesta correcta, error 500, timeout, JSON vacío o mal formado y BD caída. |
+| `src/test/java/com/eatfit/controller/KioscoControllerMockitoTest.java` | MK10–MK19. Envío, rechazo y cancelación de comandas con `ComandaService` simulado. MK19 usa el servicio real, sin mock. |
+| `src/test/java/com/eatfit/service/CatalogoServiceMockitoTest.java` | MK20–MK28. Con datos inválidos nunca se escribe en la BD (`verify(..., never())`). |
+| `src/test/java/com/eatfit/controller/AdminControllerMockitoTest.java` | MK29–MK35. Sin sesión no se puede gestionar nada (`verifyNoInteractions`). |
+| `src/test/java/com/eatfit/controller/BolBuilderControllerTest.java` | CP72–CP75, añadidos tras el análisis de JaCoCo. |
+| `src/test/resources/config.properties` | Configuración solo para las pruebas, con una clave de Gemini ficticia. |
+
+Al ejecutar `mvn clean test` se lanzan las 132 pruebas y se genera `target/site/jacoco/index.html`.
+Cobertura de la lógica de negocio (paquetes model, service y controller): instrucciones del **34 % al 70 %** y ramas del **37 % al 62 %**.
+Las capturas del informe están en `docs/img/jacoco_*.png`.
