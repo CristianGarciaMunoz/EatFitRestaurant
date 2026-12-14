@@ -214,10 +214,7 @@ public class P08AdminLoginPanel extends JPanel {
             if ("ENTRAR".equals(t)) {
                 btnTecla = new UITheme.RoundedButton(UITheme.createCheckIcon(18, Color.WHITE),
                         UITheme.RoundedButton.ButtonStyle.PRIMARY, 14);
-            } else if ("C".equals(t)) {
-                btnTecla = new UITheme.RoundedButton(t, UITheme.RoundedButton.ButtonStyle.SECONDARY, 14);
-                btnTecla.setFont(new Font("Segoe UI", Font.BOLD, 18));
-            } else {
+            } else { // dígitos y la tecla "C" comparten estilo
                 btnTecla = new UITheme.RoundedButton(t, UITheme.RoundedButton.ButtonStyle.SECONDARY, 14);
                 btnTecla.setFont(new Font("Segoe UI", Font.BOLD, 18));
             }

@@ -64,6 +64,19 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.2.5</version>
             </plugin>
+            <!-- SpotBugs: análisis estático. "mvn compile spotbugs:check" (o spotbugs:gui para verlo en ventana) -->
+            <plugin>
+                <groupId>com.github.spotbugs</groupId>
+                <artifactId>spotbugs-maven-plugin</artifactId>
+                <version>4.8.6.6</version>
+                <configuration>
+                    <effort>Max</effort>
+                    <threshold>Medium</threshold>
+                    <xmlOutput>true</xmlOutput>
+                    <failOnError>false</failOnError>
+                    <excludeFilterFile>spotbugs-exclude.xml</excludeFilterFile>
+                </configuration>
+            </plugin>
             <!-- JaCoCo: mide la cobertura al ejecutar "mvn test" y genera el informe en target/site/jacoco/index.html -->
             <plugin>
                 <groupId>org.jacoco</groupId>

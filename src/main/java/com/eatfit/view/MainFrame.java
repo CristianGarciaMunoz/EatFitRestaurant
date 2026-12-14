@@ -142,6 +142,9 @@ public class MainFrame extends JFrame {
                     p09Panel.refrescarDatosActivos();
                 }
             }
+            default -> {
+                // P10/P11 y el resto de pantallas no necesitan refrescar datos al mostrarse
+            }
         }
 
         actualizarBarraSuperior();

@@ -61,7 +61,6 @@ public class ComandaDAOImpl implements ComandaDAO {
 
             // 1. Calcular consumo total en gramos agrupado por ingrediente
             Map<Integer, Integer> consumoPorIngrediente = new HashMap<>();
-            Map<Integer, String> nombresIngredientes = new HashMap<>();
 
             // Aportes desde boles personalizados
             if (comanda.getBoles() != null) {
@@ -71,7 +70,6 @@ public class ComandaDAOImpl implements ComandaDAO {
                             if (lb.getIngrediente() != null) {
                                 int idIng = lb.getIngrediente().getIdIngrediente();
                                 consumoPorIngrediente.merge(idIng, lb.getCantidadGramos(), Integer::sum);
-                                nombresIngredientes.put(idIng, lb.getIngrediente().getNombre());
                             }
                         }
                     }
@@ -86,7 +84,6 @@ public class ComandaDAOImpl implements ComandaDAO {
                             if (lb.getIngrediente() != null) {
                                 int idIng = lb.getIngrediente().getIdIngrediente();
                                 consumoPorIngrediente.merge(idIng, lb.getCantidadGramos(), Integer::sum);
-                                nombresIngredientes.put(idIng, lb.getIngrediente().getNombre());
                             }
                         }
                     }

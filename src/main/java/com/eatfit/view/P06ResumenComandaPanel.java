@@ -514,8 +514,11 @@ public class P06ResumenComandaPanel extends JPanel {
                         "Stock Insuficiente",
                         JOptionPane.ERROR_MESSAGE);
             } catch (Exception ex) {
+                // Seguridad (AUD-03): el detalle técnico va al log, no a la pantalla del cliente
+                java.util.logging.Logger.getLogger(P06ResumenComandaPanel.class.getName())
+                        .log(java.util.logging.Level.SEVERE, "Error inesperado al enviar la comanda", ex);
                 UITheme.mostrarMensaje(this,
-                        "Error inesperado: " + ex.getMessage(),
+                        "No se ha podido enviar el pedido. Por favor, avisa al personal del restaurante.",
                         "Error",
                         JOptionPane.ERROR_MESSAGE);
             }

@@ -113,13 +113,17 @@ public class AsistenteIAService {
             // 3. Preparar el JSON para la API REST de Gemini v1beta
             String jsonPayload = construirPayloadJson(promptContextualizado);
 
-            String url = String.format("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s",
-                    model, apiKey.trim());
+            // Seguridad (AUD-01): la clave NO va en la URL (?key=...), porque las URL quedan
+            // registradas en logs, proxies y trazas de excepción. Se envía en la cabecera
+            // x-goog-api-key, que es el método que admite la API de Gemini.
+            String url = String.format("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent",
+                    model);
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(url))
                     .timeout(TIMEOUT)
                     .header("Content-Type", "application/json")
+                    .header("x-goog-api-key", apiKey.trim())
                     .POST(HttpRequest.BodyPublishers.ofString(jsonPayload, StandardCharsets.UTF_8))
                     .build();
 
@@ -129,8 +133,9 @@ public class AsistenteIAService {
             if (response.statusCode() == 200) {
                 return parsearRespuestaGemini(response.body());
             } else {
-                LOGGER.log(Level.WARNING, "Llamada a Gemini API fallida con código HTTP {0}: {1}",
-                        new Object[]{response.statusCode(), response.body()});
+                // Solo se registra el código HTTP: el cuerpo de error puede repetir datos de la petición
+                LOGGER.log(Level.WARNING, "Llamada a Gemini API fallida con código HTTP {0}",
+                        response.statusCode());
                 return MENSAJE_MODO_DEGRADADO;
             }
 

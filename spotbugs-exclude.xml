@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Avisos de SpotBugs revisados y descartados de forma justificada
+  (ver docs/PLAN_DE_PRUEBAS.md, apartado "Análisis estático").
+-->
+<FindBugsFilter>
+    <!-- SA-05: las vistas Swing reciben los controladores compartidos por inyección (MVC).
+         Guardar la referencia es intencionado: si se copiaran, cada pantalla vería una comanda distinta. -->
+    <Match>
+        <Package name="com.eatfit.view"/>
+        <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    </Match>
+    <!-- SA-06: el prompt se envía por HTTP a Gemini; se quiere '\n' fijo, no el salto del sistema (%n = \r\n en Windows). -->
+    <Match>
+        <Class name="com.eatfit.service.AsistenteIAService"/>
+        <Bug pattern="VA_FORMAT_STRING_USES_NEWLINE"/>
+    </Match>
+</FindBugsFilter>
