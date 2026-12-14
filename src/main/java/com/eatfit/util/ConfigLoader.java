@@ -54,11 +54,20 @@ public final class ConfigLoader {
 
     /**
      * Obtiene el valor de una propiedad.
+     * <p>
+     * Si existe una propiedad de sistema de la JVM con la misma clave
+     * (por ejemplo {@code -Ddb.url=...}), tiene prioridad sobre el archivo.
+     * Las pruebas de integración lo usan para apuntar a la base de datos de
+     * pruebas {@code eatfit_test} sin tocar la base de datos real.
      *
      * @param key clave de la propiedad
      * @return valor asociado o {@code null} si no existe
      */
     public static String getProperty(String key) {
+        String sistema = System.getProperty(key);
+        if (sistema != null && !sistema.isBlank()) {
+            return sistema;
+        }
         if (!loaded) {
             loadProperties();
         }
